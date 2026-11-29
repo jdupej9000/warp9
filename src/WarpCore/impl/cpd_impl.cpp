@@ -6,7 +6,8 @@
 #include <immintrin.h>
 #include "cpu_info.h"
 #include <omp.h>
-#include <Eigen>
+#include <Eigen/Core>
+#include <Eigen/Dense>
 #include "debug.h"
 
 using namespace Eigen;

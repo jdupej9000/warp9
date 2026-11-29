@@ -6,7 +6,8 @@
 #include <cmath>
 #include <cstring>
 #include <exception>
-#include <Eigen>
+#include <Eigen/Core>
+#include <Eigen/Dense>
 
 using namespace Eigen;
 

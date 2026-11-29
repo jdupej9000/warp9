@@ -3,7 +3,8 @@
 #include "../config.h"
 #include "utils.h"
 #include "vec_math.h"
-#include <Eigen>
+#include <Eigen/Core>
+#include <Eigen/Dense>
 #include <iostream>
 
 using namespace Eigen;

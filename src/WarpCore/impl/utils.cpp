@@ -7,7 +7,8 @@
 #include <intrin.h>
 #include <stdio.h>
 #include "../config.h"
-#include <Eigen>
+#include <Eigen/Core>
+#include <Eigen/Dense>
 
 using namespace std;
 using namespace Eigen;
