@@ -1,0 +1,129 @@
+#pragma once
+#include <Eigen/Dense>
+#include <vector>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+
+// Eigen-decomposition of the p x p correlation matrix between the rows
+// (variables) of a p x n data matrix X (columns = observations), p >> n.
+// R is never formed. Requires Eigen >= 3.4.
+
+enum class CorrEigenMethod { Gram, SVD };
+
+struct CorrEigenResult {
+    Eigen::VectorXd values;               // nonzero eigenvalues of R, descending
+    Eigen::MatrixXd vectors;              // p_kept x k eigenvectors (if requested)
+    std::vector<Eigen::Index> keptRows;   // indices of non-constant variables
+};
+
+namespace detail {
+
+// In place: center each row, scale it to unit L2 norm, drop constant rows.
+// Afterwards R = Z * Z^T exactly (the (n-1) factors cancel).
+inline void standardizeRowsInPlace(Eigen::MatrixXd& Z,
+                                   std::vector<Eigen::Index>& kept,
+                                   double constTol)
+{
+    const Eigen::Index p = Z.rows(), n = Z.cols();
+    if (n < 2) throw std::invalid_argument("need at least 2 observations");
+
+    const Eigen::VectorXd mean = Z.rowwise().mean();
+    Z.colwise() -= mean;                                  // contiguous column ops
+    const Eigen::VectorXd ss = Z.rowwise().squaredNorm(); // sum of squared deviations
+
+    kept.clear();
+    kept.reserve(p);
+    Eigen::VectorXd invNorm(p);
+    for (Eigen::Index i = 0; i < p; ++i) {
+        // relative test: constant rows give ss ~ rounding noise
+        const double scale = double(n) * (mean(i) * mean(i) + 1.0);
+        if (ss(i) > constTol * scale) {
+            kept.push_back(i);
+            invNorm(i) = 1.0 / std::sqrt(ss(i));
+        } else {
+            invNorm(i) = 0.0;
+        }
+    }
+
+    Z = invNorm.asDiagonal() * Z;                         // row scaling
+    if (Eigen::Index(kept.size()) != p)
+        Z = Z(kept, Eigen::all).eval();                   // drop constant rows
+}
+
+} // namespace detail
+
+// Pass X by value: std::move it in to avoid a p x n copy.
+inline CorrEigenResult correlationEigen(Eigen::MatrixXd X,
+                                        bool computeVectors = false,
+                                        CorrEigenMethod method = CorrEigenMethod::Gram,
+                                        double rankTol = 1e-10,
+                                        double constTol = 1e-24)
+{
+    CorrEigenResult res;
+    detail::standardizeRowsInPlace(X, res.keptRows, constTol);
+    const Eigen::MatrixXd& Z = X;                         // p_kept x n
+    const Eigen::Index n = Z.cols();
+
+    Eigen::VectorXd lam;      // descending
+    Eigen::MatrixXd basis;    // Gram: eigvecs of G (n x n); SVD: U (p x n)
+
+    if (method == CorrEigenMethod::Gram) {
+        // G = Z^T Z via SYRK (lower triangle only), ~ n^2 p flops
+        Eigen::MatrixXd G = Eigen::MatrixXd::Zero(n, n);
+        G.selfadjointView<Eigen::Lower>().rankUpdate(Z.transpose());
+
+        Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(
+            G, computeVectors ? Eigen::ComputeEigenvectors : Eigen::EigenvaluesOnly);
+        if (es.info() != Eigen::Success)
+            throw std::runtime_error("eigensolver failed");
+
+        lam = es.eigenvalues().reverse();                 // ascending -> descending
+        if (computeVectors) basis = es.eigenvectors().rowwise().reverse();
+    } else {
+        // Thin SVD of Z: R = U S^2 U^T. Better relative accuracy for small eigenvalues.
+        Eigen::BDCSVD<Eigen::MatrixXd> svd(
+            Z, computeVectors ? Eigen::ComputeThinU : 0);
+        lam = svd.singularValues().array().square();      // already descending
+        if (computeVectors) basis = svd.matrixU();
+    }
+
+    // Keep the numerically nonzero part (rank <= n-1 because of centering)
+    const double lmax = lam.size() ? lam(0) : 0.0;
+    Eigen::Index k = 0;
+    while (k < lam.size() && lam(k) > rankTol * lmax) ++k;
+    res.values = lam.head(k);
+
+    if (computeVectors) {
+        if (method == CorrEigenMethod::Gram) {
+            // v_i = Z u_i / sqrt(lambda_i)  (unit-norm eigenvectors of R)
+            const Eigen::VectorXd s = res.values.cwiseSqrt().cwiseInverse();
+            res.vectors.noalias() = Z * (basis.leftCols(k) * s.asDiagonal());
+        } else {
+            res.vectors = basis.leftCols(k);
+        }
+    }
+    return res;
+}
+
+
+///////////////////////////////////////////////////////
+
+#include "corr_eigen.hpp"
+#include <iostream>
+#include <chrono>
+
+int main() {
+    const Eigen::Index p = 15000, n = 500;
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(p, n);   // rows = variables
+
+    auto t0 = std::chrono::steady_clock::now();
+    auto r = correlationEigen(std::move(X), /*computeVectors=*/true);
+    auto t1 = std::chrono::steady_clock::now();
+
+    std::cout << "nonzero eigenvalues: " << r.values.size() << "\n"
+              << "top 5: " << r.values.head(5).transpose() << "\n"
+              << "trace (should be ~p_kept): " << r.values.sum()
+              << " vs " << r.keptRows.size() << "\n"
+              << "time: " << std::chrono::duration<double>(t1 - t0).count() << " s\n";
+}

@@ -42,7 +42,7 @@ namespace Warp9.Viewer
         SpecimenTable corrTable;
         Mesh? mean;
         IFaceCollection faces;
-        PointCloud[]? samples;
+        PointCloud[]? samples;        
                 
         public Mesh? MeanMesh => mean;
         public PointCloud[]? Samples => samples;
@@ -261,8 +261,9 @@ namespace Warp9.Viewer
 
             if (recalcField)
             {
-                if(field is null) field = new float[nv];                               
+                if(field is null) field = new float[nv];
 
+                float numEffectiveTests = 0;
                 switch (mappedFieldIndex)
                 {
                     case 0: // normaliwise dispersion of A
@@ -308,13 +309,31 @@ namespace Warp9.Viewer
                     case 8: // signed vertex distance significance
                         infoText.AppendLine("WARNING: p-values uncorrected!");
                         if (dataA.MeanMesh is not null && dataB.MeanMesh is not null)
+                        {
                             HomoMeshDiff.SignedVertexDistanceWelchTest(field.AsSpan(), dataB.MeanMesh, dataA.Samples, dataB.Samples);
+
+                            if (McCorrectionIndex == 5)
+                            {
+                                // TODO: the following line is incorrect, data must come from a different algorithm
+                                float[] rawDists = HomoMeshDiff.SignedSurfaceDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
+                                float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, dataB.MeanMesh.VertexCount, dataA.Samples.Length, 20);
+                                numEffectiveTests = (float)MathUtils.GalweyEffectiveTests(eigs, dataA.Samples.Length);
+                            }
+                        }
                         break;
 
                     case 9: // signed surface distance significance
                         infoText.AppendLine("WARNING: p-values uncorrected!");
                         if (dataA.MeanMesh is not null && dataB.MeanMesh is not null)
+                        {
                             HomoMeshDiff.SignedSurfaceDistanceWelchTest(field.AsSpan(), dataB.MeanMesh, dataA.Samples, dataB.Samples);
+                            if (McCorrectionIndex == 5)
+                            {
+                                float[] rawDists = HomoMeshDiff.SignedSurfaceDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
+                                float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, dataB.MeanMesh.VertexCount, dataA.Samples.Length, 20);
+                                numEffectiveTests = (float)MathUtils.GalweyEffectiveTests(eigs, dataA.Samples.Length);
+                            }
+                        }
                         break;
                 }
 
@@ -341,8 +360,8 @@ namespace Warp9.Viewer
                             MultipleTestingCorrection.BenjaminiHochberg1995(field, 0.05f);
                             break;
 
-                        case 5:
-                            // TODO: Galwey + Sidak
+                        case 5: // TODO: Galwey + Sidak
+                            MultipleTestingCorrection.Sidak(field, 0.05f, numEffectiveTests);
                             break;
                     }
                 }

@@ -215,7 +215,7 @@ extern "C" int get_eigs_cormat(const float* x, int dim, int obs, int numeigs, fl
     ColumnCorrelationOp op(x, dim, obs);
     int ncv = std::min(dim, std::max(2 * numeigs + 1, numeigs + 2));
     
-    SymEigsSolver<ColumnCorrelationOp> e(op, numeigs, ncv);
+    SymEigsSolver<ColumnCorrelationOp> e(op, numeigs, ncv); // ncv must satisfy nev < ncv <= n, n is the size of matrix
     e.init();
     int nconv = e.compute(SortRule::LargestMagn, 1000, 1e-10f, SortRule::LargestMagn);
 

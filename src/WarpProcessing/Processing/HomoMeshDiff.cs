@@ -2,12 +2,15 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.ComponentModel.Design;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows.Forms;
 using Warp9.Data;
+using Warp9.Native;
 using Warp9.Utils;
 
 namespace Warp9.Processing
@@ -66,6 +69,35 @@ namespace Warp9.Processing
 
                     return (float)MathUtils.WelchTest(xa.AsSpan(), xb.AsSpan());
                 });
+        }
+
+        public static float[] SignedSurfaceDistanceFullMatrix(Mesh projectionMesh, PointCloud[] sample)
+        {
+            int n = sample.Length;
+            int m = projectionMesh.VertexCount;
+
+            if (!projectionMesh.TryGetData(MeshSegmentSemantic.Position, out BufferSegment<Vector3> projPos) ||
+                !projectionMesh.TryGetData(MeshSegmentSemantic.Normal, out BufferSegment<Vector3> projNorm))
+                throw new InvalidOperationException();
+
+            ReadOnlySpan<Vector3> pp = projPos.Data;
+            ReadOnlySpan<Vector3> pn = projNorm.Data;
+
+            float[] ret = new float[m * n];
+
+            int idx = 0;
+            for (int j = 0; j < n; j++)
+            {
+                if (!projectionMesh.TryGetData(MeshSegmentSemantic.Position, out BufferSegment<Vector3> samplePos))
+                    continue;
+
+                ReadOnlySpan<Vector3> sp = samplePos.Data;
+
+                for (int i = 0; i < m; i++)
+                    ret[idx++] = Vector3.Dot(sp[i] - pp[i], pn[i]);
+            }
+
+            return ret;
         }
 
         // Uncorrected p-values of t-tests on the Euclidean distances (with sign wrt. normal) to a common surface.

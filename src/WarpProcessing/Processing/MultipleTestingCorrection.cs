@@ -14,7 +14,7 @@ namespace Warp9.Processing
                 pvals[i] *= corr;
         }
 
-        public static void Sidak(Span<float> pvals, float alpha = 0.05f, int numTests = -1)
+        public static void Sidak(Span<float> pvals, float alpha = 0.05f, float numTests = -1)
         {
             float nt = (numTests < 0) ? pvals.Length : numTests;  
             float thr = 1 - (float)Math.Pow(1 - alpha, 1.0 / nt);
@@ -66,5 +66,7 @@ namespace Warp9.Processing
             for (int i = 0; i < x.Length; i++)
                 x[i] = (x[i] >= threshold) ? above : below;
         }
+
+        
     }
 }
