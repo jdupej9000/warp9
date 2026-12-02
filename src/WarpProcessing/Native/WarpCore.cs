@@ -444,6 +444,8 @@ namespace Warp9.Native
         [LibraryImport("WarpCore")]
         public static partial int transform_destroy(nint ctx);
 
+        [LibraryImport("WarpCore")]
+        public static partial int get_eigs_cormat(nint x, int dim, int obs, int numeigs, nint eigs_dest);
 
         public static string GetInfoString(WarpCoreInfoIndex wcii)
         {

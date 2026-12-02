@@ -46,8 +46,7 @@ extern "C" int wcore_get_info(int index, char* buffer, int bufferSize)
     case WCINFO_OPT_PATH:
         if (has_feature(WCORE_OPTPATH::AVX2)) ss << "avx2 ";        
         if (has_feature(WCORE_OPTPATH::AVX512)) ss << "avx512 ";
-        if (has_feature(WCORE_OPTPATH::HYBRID)) ss << "hybrid ";     
-        if (has_feature(WCORE_OPTPATH::NEON)) ss << "neon ";
+        if (has_feature(WCORE_OPTPATH::HYBRID)) ss << "hybrid ";
         break;
 
     case WCINFO_CPU_NAME: 
