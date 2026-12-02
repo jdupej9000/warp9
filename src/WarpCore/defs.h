@@ -6,6 +6,7 @@ enum class WCORE_OPTPATH : int
 {
     AVX2 = 0x1,
     AVX512 = 0x2,
+    NEON = 0x1000,
     HYBRID = 0x10000000,
     Best = 0x7fffffff
 };

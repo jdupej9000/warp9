@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <assert.h>
 
-// Set to have CDP use double accumulators in some cases, instead of float. This should
+// Set to have CPD use double accumulators in some cases, instead of float. This should
 // address some numerical stability issues.
 #define WCORE_CPD_DOUBLE_ACCUM
 
@@ -18,6 +18,12 @@
     #endif
 
     #define WCORE_VECCALL __vectorcall
+
+    #ifdef _M_AMD64
+        #define WCORE_X64
+    #elif _M_ARM64
+        #define WCORE_ARM64
+    #endif // DEBUG
 
 #else
 
