@@ -214,6 +214,9 @@ extern "C" int get_eigs_cormat(const float* x, int dim, int obs, int numeigs, fl
 {
     ColumnCorrelationOp op(x, dim, obs);
     int ncv = std::min(dim, std::max(2 * numeigs + 1, numeigs + 2));
+    int numeigsreq = numeigs;
+    if (ncv >= numeigs) 
+        numeigs--;
     
     SymEigsSolver<ColumnCorrelationOp> e(op, numeigs, ncv); // ncv must satisfy nev < ncv <= n, n is the size of matrix
     e.init();
@@ -224,6 +227,9 @@ extern "C" int get_eigs_cormat(const float* x, int dim, int obs, int numeigs, fl
 
     Eigen::VectorXf evals = e.eigenvalues();
     memcpy(eigs, evals.data(), nconv * sizeof(float));
+    
+    for (int i = numeigs; i < numeigsreq; i++)
+        eigs[i] = 0;
 
     return nconv;
 }

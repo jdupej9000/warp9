@@ -801,6 +801,23 @@ namespace Warp9.Test
             BitmapAsserts.AssertEqual("PcaTest_0.png", bmpPcs);
         }
 
+        [TestMethod]
+        public void CorrMatrixEigenvaluesTest()
+        {
+            //See: test\scripts\cor-mat-eigs.r
+            float[] expected = new float[40] { 
+                55.701423f, 38.316478f, 23.046215f, 20.318639f, 16.183421f, 12.275957f, 10.678961f, 6.316815f, 4.916583f, 4.478784f, 
+                4.110710f, 3.195433f, 3.110023f, 2.872290f, 2.698683f, 2.250760f, 2.101297f, 2.050639f, 1.900717f, 1.645317f, 
+                1.521731f, 1.443889f, 1.355204f, 1.218633f, 1.200472f, 1.139819f, 1.094387f, 1.017031f, 0.919515f, 0.907774f, 
+                0.900669f, 0.857401f, 0.824264f, 0.766107f, 0.727878f, 0.702464f, 0.663460f, 0.646874f, 0.638331f, 0.610885f };
+
+            TestUtils.LoadBitmapAsFloatGrey("_lena256.png", out float[] bmpData, out int bmpHeight, out int bmpWidth);
+            float[] eigs = Eigs.CorMatrixEigenvalues(bmpData.AsSpan(), bmpHeight, bmpWidth, 40);
+            Console.WriteLine(string.Join(", ", eigs.Select((t) => t.ToString("F3"))));
+
+            TestUtils.AssertFloatSequence(expected, eigs, 1e-4f, stopAt:39); // We are lenient about the last eigenvalue
+        }
+
         private static Bitmap RoundtripPcaTrim(Pca pca, float[] bmpSrc, int height, int width, int numPcsKeep)
         {
             Lut lut = Lut.Create(256, Lut.GreyColors);

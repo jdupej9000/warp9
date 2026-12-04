@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.Xml;
@@ -516,6 +517,31 @@ namespace Warp9.Test
                     d[idx] = Vector3.Normalize(pp2 - pp1);
                 }
             }
+        }
+
+        public static void AssertFloatSequence(ReadOnlySpan<float> expected, ReadOnlySpan<float> got, float rel = 1e-4f, int stopAt = -1)
+        {
+            Assert.AreEqual(expected.Length, got.Length);
+
+            float eps = 1e-20f;
+            int stopAtIndex = (stopAt == -1) ? expected.Length : stopAt;
+
+            List<int> errIdx = new List<int>();
+            for (int i = 0; i < stopAt; i++)
+            {
+                if (MathF.Abs(expected[i]) < eps)
+                {
+                    if (MathF.Abs(got[i]) > eps / rel)
+                        errIdx.Add(i);
+                }
+                else
+                {
+                    if (MathF.Abs((expected[i] - got[i]) / expected[i]) > rel)
+                        errIdx.Add(i);
+                }
+            }
+
+            Assert.AreEqual(0, errIdx.Count, $"Error indices: {string.Join(',', errIdx.Select((t) => t.ToString()))}");
         }
     }
 }
