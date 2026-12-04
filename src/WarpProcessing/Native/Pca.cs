@@ -145,6 +145,10 @@ namespace Warp9.Native
             return ret;
         }
 
+        public override string ToString()
+        {
+            return $"PCA dim={info.m} obs={info.n} pcs.req={info.npcs} pcs.valid={info.num_valid} status={info.status}";
+        }
        
         public static Pca? FromMatrixCollection(MatrixCollection mc)
         {

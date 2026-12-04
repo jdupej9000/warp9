@@ -352,10 +352,20 @@ namespace Warp9.Native
         public float max_dist;
     }
 
+    [Flags]
+    public enum PCA_STATUS
+    {
+        None = 0,
+        EigsQr = 1,
+        EigsLanczos = 2
+    };
+
     [StructLayout(LayoutKind.Sequential)]
     public struct PcaInfo
     {
         public int n, m, npcs, flags;
+        public int num_valid;
+        public PCA_STATUS status;
     }
 
     [StructLayout(LayoutKind.Sequential)]

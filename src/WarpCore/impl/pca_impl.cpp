@@ -25,7 +25,7 @@ namespace warpcore::impl
     // see Bishop CM: Pattern Recognition and Machine Learning, 2007 -  section 12.1.4
     // Notation: n = datapoint count, m = datapoint dimension
 
-    int pca_make_pcs(const float** data, int dim, int obs, int k, float* variance, float* loadings, float* center)
+    int pca_make_pcs(const float** data, int dim, int obs, int k, float* variance, float* loadings, float* center, int& status)
     {
         if (!data || dim <= 0 || obs < 2 || k <= 0) return -1;
         k = min(k, obs - 1);                 // centering leaves at most obs-1 PCs
@@ -64,6 +64,7 @@ namespace warpcore::impl
         const int ncv = max(2 * k + 1, k + 20);   // Krylov subspace size
 
         if (ncv >= obs) {
+            status = 1;
             // Small problem. Spectra needs ncv < n, use dense solver
             SelfAdjointEigenSolver<MatrixXd> es(G);
             if (es.info() != Success) 
@@ -72,8 +73,9 @@ namespace warpcore::impl
             for (int j = 0; j < k; j++) {
                 evals(j) = es.eigenvalues()(obs - 1 - j);
                 evecs.col(j) = es.eigenvectors().col(obs - 1 - j);
-            }
+            }           
         } else {
+            status = 2;
             DenseSymMatProd<double> op(G);    // uses lower triangle
             SymEigsSolver<DenseSymMatProd<double>> eigs(op, k, ncv);
             eigs.init();

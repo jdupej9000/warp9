@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography.Xml;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Schema;
 using Warp9.Data;
 using Warp9.Jobs;
 using Warp9.Model;
@@ -56,6 +57,8 @@ namespace Warp9.JobItems
 
                 ctx.WriteLog(ItemIndex, MessageKind.Information, "Transforming source data into PCs.");
                 MatrixCollection mc = TransformToScores(dcaCorrPcls, pca);
+
+                ctx.WriteLog(ItemIndex, MessageKind.Information, pca.ToString());
 
                 StoreToProject(proj, mc, dcaEntry.Payload.MeshCorrExtra.BaseMeshCorrKey);
             }

@@ -781,6 +781,7 @@ namespace Warp9.Test
             Pca? pca = Pca.Fit(bmpData, bmpWidth, true);
             Assert.IsNotNull(pca);
 
+            Console.WriteLine(pca.ToString());
             Console.WriteLine("Explained variance: " + string.Join(", ", pca.PcVariance.Select((f) => f.ToString("F3"))));
 
             Bitmap bmpPcs = TestUtils.RenderAsHeatmap(bmpWidth, bmpHeight, 0, 0.2f,

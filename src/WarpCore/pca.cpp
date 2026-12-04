@@ -16,7 +16,11 @@ extern "C" WCEXPORT int pca_fit(pcainfo* pca, const void** data, const void* all
 
 	float* mean = (float*)mean_pcs;
 	float* pcs = mean + pca->m;
-	pca_make_pcs((const float**)data, pca->m, pca->n, pca->npcs, (float*)var, pcs, mean);
+	int status = 0;
+	int nvalid = pca_make_pcs((const float**)data, pca->m, pca->n, pca->npcs, (float*)var, pcs, mean, status);
+
+	pca->num_valid = nvalid;
+	pca->status = status;
 
 	return WCORE_OK;
 }
