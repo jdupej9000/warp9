@@ -7,6 +7,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.Xml;
@@ -302,7 +303,7 @@ namespace Warp9.Test
             bmp.UnlockBits(bmpData);
         }
 
-        public static HeadlessRenderer CreateRenderer(bool preferNvidia=true)
+        public static HeadlessRenderer CreateRenderer(bool preferNvidia=true, Size? size = null)
         {
             int adapterIdx = FindAdapter(preferNvidia);
             Assert.IsTrue(HeadlessRenderer.TryCreate(adapterIdx, out HeadlessRenderer? r));
@@ -336,7 +337,7 @@ namespace Warp9.Test
             pc.flags = 0;
             r.SetConstant(StockShaders.Name_PshConst, pc);
 
-            r.RasterFormat = new RasterInfo(512, 512);
+            r.RasterFormat = size is null ? new RasterInfo(512, 512) : new RasterInfo(size.Value.Width, size.Value.Height);
 
             return r;
         }
@@ -354,6 +355,11 @@ namespace Warp9.Test
         public static void Render(string fileName, Matrix4x4 modelMat, params TestRenderItem[] items)
         {
             Render(CreateRenderer(false), fileName, modelMat, items);
+        }
+
+        public static void Render(string fileName, Matrix4x4 modelMat, Size size, params TestRenderItem[] items)
+        {
+            Render(CreateRenderer(false, size), fileName, modelMat, items);
         }
 
         public static void Render(HeadlessRenderer rend, string fileName, Matrix4x4 modelMat, params TestRenderItem[] items)
@@ -380,6 +386,7 @@ namespace Warp9.Test
             using (Bitmap bmp = rend.ExtractColorAsBitmap())
             {
                 string fullPath = MakeResultPath(fileName);
+                Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
                 bmp.Save(fullPath);
                 Console.WriteLine("Saved " + fullPath);
             }

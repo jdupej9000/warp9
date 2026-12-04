@@ -216,6 +216,18 @@ namespace Warp9.Native
             set { _rot2[0] = value.X; _rot2[1] = value.Y; _rot2[2] = value.Z; }
         }
 
+        public Rigid3 WithSize(float size)
+        {
+            return new Rigid3()
+            {
+                _offset = _offset,
+                cs = size,
+                _rot0 = _rot0,
+                _rot1 = _rot1,
+                _rot2 = _rot2
+            };
+        }
+
         public readonly Matrix4x4 Rotation => new Matrix4x4(_rot0[0], _rot0[1], _rot0[2], 0,
                 _rot1[0], _rot1[1], _rot1[2], 0,
                 _rot2[0], _rot2[1], _rot2[2], 0,
