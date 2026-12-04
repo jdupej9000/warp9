@@ -8,10 +8,10 @@ namespace Warp9.Native
     public class CpdConfiguration
     {
         [JsonPropertyName("beta")]
-        public float Beta { get; set; } = 1.0f;
+        public float Beta { get; set; } = 8.0f;
 
         [JsonPropertyName("lambda")]
-        public float Lambda { get; set; } = 1.0f;
+        public float Lambda { get; set; } = 8.0f;
 
         [JsonPropertyName("w")]
         public float W { get; set; } = 0.1f;
