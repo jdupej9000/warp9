@@ -23,7 +23,7 @@ namespace Warp9.Native
         public float Tolerance { get; set; } = 1e-3f;
 
         [JsonPropertyName("init-method")]
-        public CpdInitMethod InitMethod { get; set; } = CpdInitMethod.CPD_INIT_CLUSTERED;
+        public CpdInitMethod InitMethod { get; set; } = CpdInitMethod.CPD_INIT_EIGENVECTORS;
 
         [JsonPropertyName("use-gpu")]
         public bool UseGpu { get; set; } = true;
@@ -34,6 +34,12 @@ namespace Warp9.Native
             set { UseGpu = !value; }
         }
 
+        [JsonIgnore]
+        public int InitMethodInt
+        {
+            get { return (int)InitMethod; }
+            set { InitMethod = (CpdInitMethod)value; }
+        }
 
         [JsonIgnore]
         public CpdFlags Flags

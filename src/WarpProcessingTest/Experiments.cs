@@ -50,28 +50,45 @@ namespace Warp9.Test
         }
 
         [TestMethod]
-        [DataRow(1, 1)]
-        [DataRow(2, 1)]
-        [DataRow(4, 1)]
-        [DataRow(8, 1)]
-        [DataRow(1, 2)]
-        [DataRow(2, 2)]
-        [DataRow(4, 2)]
-        [DataRow(8, 2)]
-        [DataRow(1, 4)]
-        [DataRow(2, 4)]
-        [DataRow(4, 4)]
-        [DataRow(8, 4)]
-        [DataRow(1, 8)]
-        [DataRow(2, 8)]
-        [DataRow(4, 8)]
-        [DataRow(8, 8)]
-        public void TestCpd(float beta, float lambda)
+        [DataRow(1, 1, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(2, 1, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(4, 1, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(8, 1, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(1, 2, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(2, 2, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(4, 2, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(8, 2, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(1, 4, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(2, 4, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(4, 4, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(8, 4, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(1, 8, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(2, 8, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(4, 8, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(8, 8, CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(1, 1, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(2, 1, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(4, 1, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(8, 1, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(1, 2, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(2, 2, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(4, 2, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(8, 2, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(1, 4, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(2, 4, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(4, 4, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(8, 4, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(1, 8, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(2, 8, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(4, 8, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        [DataRow(8, 8, CpdInitMethod.CPD_INIT_CLUSTERED)]
+        public void TestCpd(float beta, float lambda, CpdInitMethod initmeth)
         {
             CpdConfiguration cfg = new CpdConfiguration()
             {
                 Beta = beta,
-                Lambda = lambda
+                Lambda = lambda,
+                InitMethod = initmeth
             };
 
             WarpCoreStatus stat = CpdContext.TryInitNonrigidCpd(out CpdContext? ctx, regMesh1, cfg);
@@ -84,7 +101,7 @@ namespace Warp9.Test
 
             Mesh bentMesh1 = Mesh.FromPointCloud(bentPcl1, regMesh1);
 
-            TestUtils.Render($"Experiments\\TestCpd_{beta}_{lambda}.png",
+            TestUtils.Render($"Experiments\\TestCpd_{beta}_{lambda}_{initmeth}.png",
                 Matrix4x4.CreateScale(2.0f) * Matrix4x4.CreateTranslation(-1.5f, -3.0f, -3.0f),
                 new Size(1536, 1536),
                 new TestRenderItem(TriStyle.MeshWire, regMesh0, wireCol: Color.Green),

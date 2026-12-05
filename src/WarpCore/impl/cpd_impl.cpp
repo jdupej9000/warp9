@@ -9,8 +9,11 @@
 #include <Eigen/Core>
 #include <Eigen/Dense>
 #include "debug.h"
+#include "../p3f.h"
+#include <Spectra/SymEigsSolver.h>
 
 using namespace Eigen;
+using namespace Spectra;
 
 namespace warpcore::impl
 {
@@ -28,6 +31,63 @@ namespace warpcore::impl
     void cpd_p1px_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
     void cpd_p1px_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
     
+    class GMulOp
+    {
+    public:
+        using Scalar = float;
+
+        GMulOp(const float* y, int m, float beta) :
+            _y(y), _m(m), _beta(beta)
+        {    
+        }
+
+        ~GMulOp(void)
+        {         
+        }
+
+        Index rows() const { return _m; }
+        Index cols() const { return _m; }
+
+        void perform_op(const Scalar* xin, Scalar* yout) const
+        {
+            // TODO: vectorize the snot out of this
+        #define ACCUM_SUM(idx)  p3f yj = p3f_set(_y[3 * idx], _y[3 * idx + 1], _y[3 * idx + 2]); \
+                                    float d2 = p3f_distsq(yi, yj); \
+                                    sum += expf(f * d2) * xin[idx];
+
+            float f = -1.0f / (2.0f * _beta * _beta);
+
+            if (has_feature(WCORE_OPTPATH::HYBRID))
+                omp_set_schedule(omp_sched_dynamic, 16);
+            else
+                omp_set_schedule(omp_sched_static, 16);
+
+            #pragma omp parallel for schedule(runtime)
+            for (int i = 0; i < _m; i++) {
+                p3f yi = p3f_set(_y[3 * i], _y[3 * i + 1], _y[3 * i + 2]);
+                double sum = 0;
+
+                for (int j = 0; j < i; j++) {
+                    ACCUM_SUM(j);
+                }
+
+                sum += xin[i];
+
+                for (int j = i + 1; j < _m; j++) {
+                    ACCUM_SUM(j);
+                }
+
+                yout[i] = (float)sum;
+            }
+        }
+
+    private:
+        int _m;
+        const float* _y;
+        float _beta;
+    };
+
+
     constexpr int TIER_SIZE = 256;
 
     constexpr bool cpd_is_tier_complete(int x) 
@@ -43,6 +103,24 @@ namespace warpcore::impl
     int cpd_tmp_size(int m, int n, int k)
     {
         return 4 * m * k;
+    }
+
+    bool cpd_init_eigen(const float* y, int m, int k, float beta, float* q, float* lambda)
+    {
+        GMulOp op{ y, m, beta };
+        int ncv = std::min(m, std::max(2 * k + 1, k + 2));
+
+        SymEigsSolver<GMulOp> e{ op, k, ncv };
+        e.init();
+        int nconv = e.compute(SortRule::LargestMagn, 1000, 1e-10f, SortRule::LargestMagn);
+
+        if (e.info() != CompInfo::Successful)
+            return false;
+
+        memcpy(lambda, e.eigenvalues().data(), nconv * sizeof(float));
+        memcpy(q, e.eigenvectors().data(), m * nconv * sizeof(float));
+
+        return true;
     }
 
     void cpd_init_clustered(const float* y, int m, int k, int kextra, float beta, float* q, float* lambda)
@@ -662,4 +740,5 @@ namespace warpcore::impl
 
         cpd_p1px(mb, m, n, thresh, expFactor, denomAdd, x, t, psum, p1, px);
     }
+
 };

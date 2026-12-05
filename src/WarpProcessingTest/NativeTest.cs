@@ -118,12 +118,17 @@ namespace Warp9.Test
 
 
         [TestMethod]
-        public void CpdInitDefaultTest()
+        [DataRow(CpdInitMethod.CPD_INIT_EIGENVECTORS)]
+        [DataRow(CpdInitMethod.CPD_INIT_CLUSTERED)]
+        public void CpdInitDefaultTest(CpdInitMethod initmeth)
         {
             Mesh mesh = TestUtils.LoadObjAsset("teapot.obj", IO.ObjImportMode.PositionsOnly);
             PointCloud pcl = mesh;
-            CpdConfiguration cfg = new CpdConfiguration();
-            cfg.Beta = 4;
+            CpdConfiguration cfg = new CpdConfiguration()
+            {
+                InitMethod = initmeth,
+                Beta = 4
+            };
             WarpCoreStatus stat = CpdContext.TryInitNonrigidCpd(out CpdContext? ctx, pcl, cfg);
 
             Assert.AreEqual(WarpCoreStatus.WCORE_OK, stat);
@@ -142,10 +147,10 @@ namespace Warp9.Test
 
             Console.WriteLine("Q: " + q.Length + " Bytes.");
 
-            TestEigenvectors(q, m, neig);
-
             Bitmap bmpEigenvectors = VisualizeEigenvectors(mesh, new Size(128, 128), neig, q);
-            bmpEigenvectors.Save(Path.Combine(BitmapAsserts.ResultPath, "CpdInitDefaultTest_0.png"));
+            bmpEigenvectors.Save(Path.Combine(BitmapAsserts.ResultPath, $"CpdInitDefaultTest_{initmeth}.png"));
+
+            TestEigenvectors(q, m, neig);
         }
 
         public static Bitmap VisualizeEigenvectors(Mesh m, Size frameSize, int neigs, ReadOnlySpan<float> d)

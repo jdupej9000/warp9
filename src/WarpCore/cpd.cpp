@@ -46,8 +46,9 @@ extern "C" int cpd_init(cpdinfo* cpd, int method, const void* y, void* init)
 
     switch(method)
     {
-        //case CPD_INIT_EIGENVECTORS:
-        //    break;
+        case CPD_INIT_EIGENVECTORS:
+            cpd_init_eigen((const float*)y, m, num_eigs, cpd->beta, q, lambda);
+            break;
 
         case CPD_INIT_CLUSTERED:
             cpd_init_clustered((const float*)y, m, num_eigs, num_g_cols, cpd->beta, q, lambda);

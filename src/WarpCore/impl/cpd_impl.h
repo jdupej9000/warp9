@@ -7,6 +7,7 @@ namespace warpcore::impl
 {
     int cpd_lowrank_numcols(int m);
     int cpd_tmp_size(int m, int n, int k);
+    bool cpd_init_eigen(const float* y, int m, int k, float beta, float* q, float* lambda);
     void cpd_init_clustered(const float* y, int m, int k, int kextra, float beta, float* q, float* lambda);
     double cpd_estimate_sigma(const float* x, const float* y, int m, int n, float* tmp);
     double cpd_estep(const float* x, const float* t, int m, int n, float w, float sigma2, float denom, float* psum, float* pt1, float* p1, float* px);
