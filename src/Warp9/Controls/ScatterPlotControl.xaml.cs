@@ -55,6 +55,8 @@ namespace Warp9.Controls
 
         StreamGeometry? scatterGeometry = null;
         Vector2[]? scatterPoints = null;
+        Color[]? scatterColors = null;
+
         Vector2 RangeX { get; set; } = new Vector2(-1, 1);
         Vector2 RangeY { get; set; } = new Vector2(-1, 1);
         Vector2 Range0 => new Vector2(RangeX.X, RangeY.X);
@@ -89,8 +91,21 @@ namespace Warp9.Controls
 
         public event EventHandler<ScatterPlotPosInfo>? PlotPosChanged;
 
+        public void SetData(ReadOnlySpan<float> x, ReadOnlySpan<float> y, System.Drawing.Color[] colors)
+        {
+            scatterColors = colors.Select((t) => Color.FromRgb(t.R, t.G, t.B)).ToArray();
+
+            MakeRange(x, y);
+            scatterPoints = MakeScatterPlot(x, y);
+            InvalidateVisual();
+            NotifyPosChange(0.5f * new Vector2((float)ActualWidth, (float)ActualHeight));
+            lastHot = null;
+        }
+
         public void SetData(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
         {
+            scatterColors = null;
+
             MakeRange(x, y);
             scatterPoints = MakeScatterPlot(x, y);
             InvalidateVisual();
@@ -149,8 +164,22 @@ namespace Warp9.Controls
 
             if (scatterPoints is not null)
             {
-                foreach (Vector2 pt in scatterPoints)
-                    ctx.DrawRectangle(borderBrush, borderPen, new Rect(pt.X - 0.5f, pt.Y - 0.5f, 1, 1));
+                if (scatterColors is null)
+                {
+                    foreach (Vector2 pt in scatterPoints)
+                        ctx.DrawRectangle(borderBrush, borderPen, new Rect(pt.X - 0.5f, pt.Y - 0.5f, 1, 1));
+                }
+                else
+                {
+                    int n = Math.Min(scatterColors.Length, scatterPoints.Length);
+                    for (int i = 0; i < n; i++)
+                    {
+                        Vector2 pt = scatterPoints[i];
+                        Brush br = new SolidColorBrush(scatterColors[i]);
+                        Pen pn = new Pen(br, 1);
+                        ctx.DrawRectangle(br, pn, new Rect(pt.X - 0.5f, pt.Y - 0.5f, 1, 1));
+                    }
+                }
             }
 
             if (lastHot is not null)
