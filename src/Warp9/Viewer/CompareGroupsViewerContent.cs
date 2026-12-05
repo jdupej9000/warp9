@@ -144,6 +144,7 @@ namespace Warp9.Viewer
         SpecimenTableSelection selectionA, selectionB;
         SpecimenSelectionData dataA, dataB;   
         int regIndex = 0;
+        List<string> visualizationMsg = new List<string>();
         CompareGroupsSideBar sidebar;
 
         protected static readonly List<string> regList = new List<string>
@@ -270,6 +271,8 @@ namespace Warp9.Viewer
 
             if (recalcField)
             {
+                visualizationMsg.Clear();
+
                 if(field is null) field = new float[nv];
 
                 float numEffectiveTests = 0;
@@ -316,7 +319,6 @@ namespace Warp9.Viewer
                         break;
 
                     case 8: // signed vertex distance significance
-                        infoText.AppendLine("WARNING: p-values uncorrected!");
                         if (dataA.MeanMesh is not null && dataB.MeanMesh is not null)
                         {
                             HomoMeshDiff.SignedVertexDistanceWelchTest(field.AsSpan(), dataB.MeanMesh, dataA.Samples, dataB.Samples);
@@ -327,12 +329,12 @@ namespace Warp9.Viewer
                                 float[] rawDists = HomoMeshDiff.SignedSurfaceDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
                                 float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, dataB.MeanMesh.VertexCount, dataA.Samples.Length, 20);
                                 numEffectiveTests = (float)MathUtils.GalweyEffectiveTests(eigs, dataA.Samples.Length);
+                                visualizationMsg.Add($"# effective tests: {numEffectiveTests:F2}");
                             }
                         }
                         break;
 
                     case 9: // signed surface distance significance
-                        infoText.AppendLine("WARNING: p-values uncorrected!");
                         if (dataA.MeanMesh is not null && dataB.MeanMesh is not null)
                         {
                             HomoMeshDiff.SignedSurfaceDistanceWelchTest(field.AsSpan(), dataB.MeanMesh, dataA.Samples, dataB.Samples);
@@ -341,6 +343,7 @@ namespace Warp9.Viewer
                                 float[] rawDists = HomoMeshDiff.SignedSurfaceDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
                                 float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, dataB.MeanMesh.VertexCount, dataA.Samples.Length, 20);
                                 numEffectiveTests = (float)MathUtils.GalweyEffectiveTests(eigs, dataA.Samples.Length);
+                                visualizationMsg.Add($"# effective tests: {numEffectiveTests:F2}");
                             }
                         }
                         break;
@@ -351,6 +354,7 @@ namespace Warp9.Viewer
                     switch (McCorrectionIndex)
                     {
                         case 0: // no correction
+                            visualizationMsg.Add("[!] p-values are uncorrected");
                             break;
 
                         case 1: // Bonferonni
@@ -377,7 +381,10 @@ namespace Warp9.Viewer
 
                 AttributeField = field;
             }
-            
+
+            foreach (string line in visualizationMsg)
+                infoText.AppendLine(line);
+
             if (dataA.MeanMesh is not null && dataB.MeanMesh is not null)
             {
                 float rmsDistance = MeshDistance.DistanceProcrustes(dataA.MeanMesh!, 1, dataB.MeanMesh!, 1, null);
