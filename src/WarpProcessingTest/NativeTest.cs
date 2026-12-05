@@ -129,7 +129,11 @@ namespace Warp9.Test
                 InitMethod = initmeth,
                 Beta = 4
             };
+
+            Stopwatch sw = Stopwatch.StartNew();
             WarpCoreStatus stat = CpdContext.TryInitNonrigidCpd(out CpdContext? ctx, pcl, cfg);
+            sw.Stop();
+            Console.WriteLine($"Done in {sw.Elapsed.TotalMilliseconds:F1}ms");
 
             Assert.AreEqual(WarpCoreStatus.WCORE_OK, stat);
             Assert.IsNotNull(ctx);
