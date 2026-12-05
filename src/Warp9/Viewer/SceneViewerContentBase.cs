@@ -47,6 +47,7 @@ namespace Warp9.Viewer
             sceneRend = new ViewerSceneRenderer(project);
             sceneRend.AttachToRenderer(renderer);
             sceneRend.Scene = scene;
+            sceneRend.Scene.Viewport = renderer.ViewportSize;
         }
 
         public void DetachRenderer()

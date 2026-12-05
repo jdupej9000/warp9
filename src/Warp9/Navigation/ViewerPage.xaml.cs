@@ -176,6 +176,9 @@ namespace Warp9.Navigation
             CompositionTarget.Rendering += CompositionTarget_Rendering;
             mustMakeTarget = true;
             InteropImage.RequestRender();
+
+            Size size = WpfSizeToPixels(ImageGrid);
+            content?.ViewportResized(new System.Drawing.Size((int)size.Width, (int)size.Height));
         }
 
         private void Page_Unloaded(object sender, RoutedEventArgs e)
