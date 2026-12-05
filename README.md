@@ -20,10 +20,10 @@ Ensure you have the following dependencies installed:
 - CUDA Toolkit 13.5 with VS integration
 
 **1. Install dependencies**<br>
-Use the script `tools\Install-Deps.ps1` to download and install Eigen. You should see it appear in the `thirdparty` directory.
+Use the script `tools\Install-Deps.ps1` to download and install Eigen and Spectra. You should see them appear in the `thirdparty` directory.
 
 **2. Build warp9**<br>
-Open `Warp9.sln` in Visual Studio and build it. Note that currently, only the x64 target is supported.
+Open `Warp9.slnx` in Visual Studio and build it. Note that currently, only the x64 target is supported.
 
 **3. Run unit tests (optional)**<br>
 Use Visual Studio's Test explorer to find and execute unit tests. 
