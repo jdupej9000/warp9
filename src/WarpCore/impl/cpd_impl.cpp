@@ -51,7 +51,7 @@ namespace warpcore::impl
         void perform_op(const Scalar* xin, Scalar* yout) const
         {
             // TODO: vectorize the snot out of this
-        #define ACCUM_SUM(idx)  p3f yj = p3f_set(_y[3 * idx], _y[3 * idx + 1], _y[3 * idx + 2]); \
+        #define ACCUM_SUM(idx)  p3f yj = p3f_set(_y + 3 * idx); \
                                     float d2 = p3f_distsq(yi, yj); \
                                     sum += expf(f * d2) * xin[idx];
 
@@ -64,7 +64,7 @@ namespace warpcore::impl
 
             #pragma omp parallel for schedule(runtime)
             for (int i = 0; i < _m; i++) {
-                p3f yi = p3f_set(_y[3 * i], _y[3 * i + 1], _y[3 * i + 2]);
+                p3f yi = p3f_set(_y + 3 * i);
                 double sum = 0;
 
                 for (int j = 0; j < i; j++) {
