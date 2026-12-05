@@ -24,17 +24,19 @@ namespace Warp9.Viewer
     enum CompGroupRegType
     {
         None = 0,
-        GpaGroups_OpaMean = 1
+        GpaGroups_OpaMean = 1,
+        GpaGroups_OpaMean_Whitelist = 2
     }
 
     internal class SpecimenSelectionData
     {
-        public SpecimenSelectionData(Project proj, SpecimenTable corrTable, SpecimenTableSelection sel, IFaceCollection faces)
+        public SpecimenSelectionData(Project proj, SpecimenTable corrTable, SpecimenTableSelection sel, IFaceCollection faces, int[]? allow)
         {
             project = proj;
             selection = sel;
             this.faces = faces;
             this.corrTable = corrTable;
+            allowBitMask = allow;
         }
 
         Project project;
@@ -42,7 +44,8 @@ namespace Warp9.Viewer
         SpecimenTable corrTable;
         Mesh? mean;
         IFaceCollection faces;
-        PointCloud[]? samples;        
+        PointCloud[]? samples;
+        int[]? allowBitMask = null;
                 
         public Mesh? MeanMesh => mean;
         public PointCloud[]? Samples => samples;
@@ -76,10 +79,15 @@ namespace Warp9.Viewer
             {
                 samples = groupPcls.Select((t) => MeshBlend.ScalePosition(t.Item!, cs[t.Index])).ToArray();
             }
-            else if (reg == CompGroupRegType.GpaGroups_OpaMean)
+            else if (reg == CompGroupRegType.GpaGroups_OpaMean ||
+                reg == CompGroupRegType.GpaGroups_OpaMean_Whitelist)
             {
+                int[]? allow = null;
+                if (reg == CompGroupRegType.GpaGroups_OpaMean_Whitelist)
+                    allow = allowBitMask;
+
                 samples = groupPcls.Select((t) => t.Item!).ToArray();
-                Gpa gpaFit = Gpa.Fit(samples);
+                Gpa gpaFit = Gpa.Fit(samples, allow);
                 int m = samples.Length;
 
                 for (int i = 0; i < m; i++)
@@ -94,7 +102,8 @@ namespace Warp9.Viewer
                         samples[i] = MeshBlend.ScalePosition(gpaFit.GetTransformed(i), cssel[i]);
                     }
                 }
-            }
+            } 
+            
 
             if (samples is null || samples.Length == 0)
             {
@@ -129,7 +138,7 @@ namespace Warp9.Viewer
         {   
             selectionA = new SpecimenTableSelection(specTableEntry.Payload.Table);
             selectionB = new SpecimenTableSelection(specTableEntry.Payload.Table);
-            sidebar = new CompareGroupsSideBar(this);            
+            sidebar = new CompareGroupsSideBar(this);
         }
                
         SpecimenTableSelection selectionA, selectionB;
@@ -139,7 +148,7 @@ namespace Warp9.Viewer
 
         protected static readonly List<string> regList = new List<string>
         {
-            "None", "Group GPAs + Means OPA"
+            "None", "Groups GPA + Means OPA", "Group GPAs + Means OPA (Whitelisted)"
         };
 
         public List<string> RegistrationList => regList;
@@ -158,8 +167,8 @@ namespace Warp9.Viewer
             if (meshMean is not null)
             {
                 Scene.Mesh0!.Mesh = new ReferencedData<Mesh>(meshMean);                
-                dataA = new SpecimenSelectionData(project, dcaEntry.Payload.Table!, selectionA, meshMean);
-                dataB = new SpecimenSelectionData(project, dcaEntry.Payload.Table!, selectionB, meshMean);
+                dataA = new SpecimenSelectionData(project, dcaEntry.Payload.Table!, selectionA, meshMean, allowBitMask);
+                dataB = new SpecimenSelectionData(project, dcaEntry.Payload.Table!, selectionB, meshMean, allowBitMask);
             }
 
             base.AttachRenderer(renderer);

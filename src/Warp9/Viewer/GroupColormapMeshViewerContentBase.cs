@@ -4,6 +4,7 @@ using System.Text;
 using Warp9.Data;
 using Warp9.Model;
 using Warp9.Processing;
+using Warp9.Utils;
 
 namespace Warp9.Viewer
 {
@@ -30,6 +31,16 @@ namespace Warp9.Viewer
                 throw new InvalidOperationException();
             }
 
+            long rejectKey = entry.Payload.MeshCorrExtra.VertexRejectionRatesKey;
+            if (proj.TryGetReference(rejectKey, out MatrixCollection? rejectRatesCol) &&
+                rejectRatesCol is not null &&
+                rejectRatesCol.TryGetMatrix(ModelConstants.VertexRejectionRatesKey, out Matrix<float>? rejectRates) &&
+                rejectRates is not null)
+            {
+                float rejectThresh = 0.01f * entry.Payload.MeshCorrExtra.DcaConfig.RejectCountPercent;
+                allowBitMask = BitMask.MakeBitMask(rejectRates.Data.AsSpan(), rejectThresh, 1);
+            }
+
             specTableEntry = stEntry;
             dcaEntry = entry;
         }
@@ -41,6 +52,7 @@ namespace Warp9.Viewer
         protected bool compareForm = false;
         protected Mesh? meshMean = null;
         protected float[]? field = null;
+        protected int[]? allowBitMask = null;
 
         protected static readonly List<string> mappedFieldsList = new List<string>
         {

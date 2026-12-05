@@ -19,6 +19,22 @@ namespace Warp9.Utils
             return ret;
         }
 
+        public static int[] MakeBitMask(ReadOnlySpan<float> data, float thresh, int repeat = 1)
+        {
+            int n = data.Length;
+            bool[] allow = new bool[n];
+
+            for (int i = 0; i < n; i++)
+                allow[i] = data[i] > thresh;
+
+            int len = GetArraySize(data.Length * repeat);
+            int[] ret = new int[len];
+
+            MakeBitMask(ret.AsSpan(), allow, repeat);
+
+            return ret;
+        }
+
         public static T[] Expand<T>(ReadOnlySpan<int> packedData, int numBits, T zeroValue, T oneValue) where T : struct
         {
             T[] ret = new T[numBits];
