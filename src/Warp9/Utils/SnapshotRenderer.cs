@@ -53,9 +53,13 @@ namespace Warp9.Utils
             {
                 throw new NotImplementedException();
             }
-            else
+            else if (info.Scene.Viewport.Width != 0 && info.Scene.Viewport.Height != 0)
             {
                 ri = new RasterInfo(info.Scene.Viewport.Width, info.Scene.Viewport.Height);
+            }
+            else
+            {
+                ri = new RasterInfo(1920, 1080);
             }
 
             renderer.RasterFormat = ri;

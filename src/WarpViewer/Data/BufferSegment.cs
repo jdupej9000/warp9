@@ -22,6 +22,16 @@ namespace Warp9.Data
     public class BufferSegment<T> : IBufferSegment 
         where T : struct
     {
+        public BufferSegment()
+        {
+            typedData = null;
+            data = null;
+            pin = null;
+            offset = -1;
+            length = -1;
+            length = -1;
+        }
+
         public BufferSegment(T[] data)
         {
             typedData = data;
