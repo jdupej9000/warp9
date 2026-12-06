@@ -73,7 +73,7 @@ ToolTip="Restore size when computing mean group models. This compares form and t
 
             <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Multiple testing correction</TextBlock>            
             <ComboBox Height="24" Width="199" HorizontalAlignment="Left" IsEnabled="{Binding Path=McCorrectionEnabled}" ItemsSource="{Binding Path=McCorrectionsList}" SelectedIndex="{Binding Path=McCorrectionIndex, Mode=TwoWay}" />
-            <TextBlock Style="{DynamicResource TextBlockDimmed}" TextWrapping="Wrap">Only available for t-test visualizations. Mapped p-values are processed instead of the significance threshold.</TextBlock>
+            <TextBlock Style="{DynamicResource TextBlockDimmed}" TextWrapping="Wrap">Only available for t-test visualizations.</TextBlock>
             <Label Height="8" />
 
             <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Palette</TextBlock>

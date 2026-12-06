@@ -329,7 +329,6 @@ namespace Warp9.Viewer
                                 float[] rawDists = HomoMeshDiff.SignedSurfaceDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
                                 float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, dataB.MeanMesh.VertexCount, dataA.Samples.Length, 20);
                                 numEffectiveTests = (float)MathUtils.GalweyEffectiveTests(eigs, dataA.Samples.Length);
-                                visualizationMsg.Add($"# effective tests: {numEffectiveTests:F2}");
                             }
                         }
                         break;
@@ -343,38 +342,43 @@ namespace Warp9.Viewer
                                 float[] rawDists = HomoMeshDiff.SignedSurfaceDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
                                 float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, dataB.MeanMesh.VertexCount, dataA.Samples.Length, 20);
                                 numEffectiveTests = (float)MathUtils.GalweyEffectiveTests(eigs, dataA.Samples.Length);
-                                visualizationMsg.Add($"# effective tests: {numEffectiveTests:F2}");
                             }
                         }
                         break;
                 }
-
+                                
                 if (McCorrectionEnabled)
                 {
+                    double alpha_adj = 0;
                     switch (McCorrectionIndex)
                     {
                         case 0: // no correction
-                            visualizationMsg.Add("[!] p-values are uncorrected");
+                            visualizationMsg.Add("p-values are UNCORRECTED");
                             break;
 
                         case 1: // Bonferonni
-                            MultipleTestingCorrection.Bonferonni(field);
+                            alpha_adj = MultipleTestingCorrection.Bonferonni(field);
+                            visualizationMsg.Add($"α = {alpha_adj:e3}");
                             break;
 
                         case 2:
-                            MultipleTestingCorrection.Sidak(field, 0.05f);
+                            alpha_adj = MultipleTestingCorrection.Sidak(field, 0.05f);
+                            visualizationMsg.Add($"α = {alpha_adj:e3}");
                             break;
 
                         case 3:
-                            MultipleTestingCorrection.Holm(field, 0.05f);
+                            alpha_adj = MultipleTestingCorrection.Holm(field, 0.05f);
+                            visualizationMsg.Add($"α = {alpha_adj:e3}");
                             break;
 
                         case 4:
-                            MultipleTestingCorrection.BenjaminiHochberg1995(field, 0.05f);
+                            alpha_adj = MultipleTestingCorrection.BenjaminiHochberg1995(field, 0.05f);
+                            visualizationMsg.Add($"α = {alpha_adj:e3}");
                             break;
 
                         case 5: // TODO: Galwey + Sidak
                             MultipleTestingCorrection.Sidak(field, 0.05f, numEffectiveTests);
+                            visualizationMsg.Add($"# effective tests: {numEffectiveTests:F2}");
                             break;
                     }
                 }

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.CodeDom;
 using System.Collections.Generic;
 using System.Text;
 
@@ -6,22 +7,26 @@ namespace Warp9.Processing
 {
     public static class MultipleTestingCorrection
     {
-        public static void Bonferonni(Span<float> pvals, int numTests = -1)
+        public static double Bonferonni(Span<float> pvals, float alpha = 0.05f, int numTests = -1)
         {
             float corr = (numTests < 0) ? pvals.Length : numTests;
-
+            float thresh = alpha / corr;
+            ApplyThreshold(pvals, thresh, 0, 1);
             for (int i = 0; i < pvals.Length; i++)
                 pvals[i] *= corr;
+
+            return thresh;
         }
 
-        public static void Sidak(Span<float> pvals, float alpha = 0.05f, float numTests = -1)
+        public static double Sidak(Span<float> pvals, float alpha = 0.05f, float numTests = -1)
         {
             float nt = (numTests < 0) ? pvals.Length : numTests;  
             float thr = 1 - (float)Math.Pow(1 - alpha, 1.0 / nt);
             ApplyThreshold(pvals, thr, 0, 1);
+            return thr;
         }
 
-        public static void Holm(Span<float> pvals, float alpha = 0.05f)
+        public static double Holm(Span<float> pvals, float alpha = 0.05f)
         {
             int n = pvals.Length;
             float[] sorted = new float[n];
@@ -34,14 +39,15 @@ namespace Warp9.Processing
                 if (sorted[i] > alpha / (i + 1))
                 {
                     ApplyThreshold(pvals, sorted[i], 0, 1);
-                    return;
+                    return sorted[i];
                 }
             }
 
-            ApplyThreshold(pvals, -1, 0, 1); // set all to not rejected
+            ApplyThreshold(pvals, alpha, 0, 1); // set all to not rejected
+            return alpha;
         }
 
-        public static void BenjaminiHochberg1995(Span<float> pvals, float alpha)
+        public static double BenjaminiHochberg1995(Span<float> pvals, float alpha)
         {
             int n = pvals.Length;
             float[] sorted = new float[n];
@@ -54,11 +60,12 @@ namespace Warp9.Processing
                 if (sorted[i] <= alpha * (i + 1) / n)
                 {
                     ApplyThreshold(pvals, sorted[i], 0, 1);
-                    return;
+                    return sorted[i];
                 } 
             }
 
-            ApplyThreshold(pvals, -1, 0, 1); // set all to not rejected
+            ApplyThreshold(pvals, alpha, 0, 1); // set all to not rejected
+            return alpha;
         }
 
         public static void ApplyThreshold(Span<float> x, float threshold, float below, float above)
