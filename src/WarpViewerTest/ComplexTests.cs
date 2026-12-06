@@ -233,13 +233,15 @@ namespace Warp9.Test
 
             HeadlessRenderer rend = CreateRenderer();
 
-            RenderItemMesh renderItemMesh = new RenderItemMesh();
-            renderItemMesh.Mesh = m;
-            renderItemMesh.Lut = Lut.Create(256, Lut.ViridisColors);
-            renderItemMesh.Style = MeshRenderStyle.ColorLut | MeshRenderStyle.PhongBlinn | MeshRenderStyle.EstimateNormals | MeshRenderStyle.ShowValueLevel;
-            renderItemMesh.ModelMatrix = Matrix4x4.CreateTranslation(-1.5f, -3.0f, -3.0f);
-            renderItemMesh.LevelValue = 0.65f;
-            renderItemMesh.FillColor = Color.Red;
+            RenderItemMesh renderItemMesh = new RenderItemMesh
+            {
+                Mesh = m,
+                Lut = Lut.Create(8, Lut.ViridisColors),
+                Style = MeshRenderStyle.ColorLut | MeshRenderStyle.PhongBlinn | MeshRenderStyle.EstimateNormals | MeshRenderStyle.ShowValueLevel,
+                ModelMatrix = Matrix4x4.CreateTranslation(-1.5f, -3.0f, -3.0f),
+                LevelValue = 0.65f,
+                FillColor = Color.Red
+            };
             renderItemMesh.SetValueField(new BufferSegment<float>(v));
             rend.AddRenderItem(renderItemMesh);
 

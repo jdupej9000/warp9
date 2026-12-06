@@ -81,7 +81,7 @@ namespace Warp9.Viewer
             rasterizerStateCache.LastState = RasterizerMode.Invalid;
             blendStateCache.LastState = BlendMode.Invalid;
             depthStateCache.LastState = DepthMode.Invalid;
-            //samplerStateCache.LastState = SamplerMode.Invalid;
+            samplerStateCache.LastState = SamplerMode.Invalid;
         }
 
         public static RasterizerState CreateRasterizerState(Device device, RasterizerMode mode)
@@ -188,10 +188,14 @@ namespace Warp9.Viewer
                 desc.Filter = Filter.Anisotropic;
                 desc.MaximumAnisotropy = 16;
             }
-            if (mode.HasFlag(SamplerMode.Linear))
+            else if (mode.HasFlag(SamplerMode.Linear))
+            {
                 desc.Filter = Filter.MinMagMipLinear;
+            }
             else
+            {
                 desc.Filter = Filter.MinMagMipPoint;
+            }
 
             desc.AddressV = TextureAddressMode.Clamp;
             desc.AddressU = TextureAddressMode.Clamp;

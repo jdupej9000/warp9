@@ -307,6 +307,7 @@ cbuffer PshConst : register(b1)
 Texture2D tex0 : register(t0);
 SamplerState sam0 : register(s0);
 Texture1D texScale : register(t1);
+SamplerState sam1 : register(s1);
 
 float4 phong(float4 amb, float4 diff, float3 normal, float3 posw, float spec)
 {
@@ -324,7 +325,7 @@ float4 main(VsOutput input) : SV_TARGET
    float4 ret = color;
    if((flags & 0xf) == 1) ret = input.color;
    if((flags & 0xf) == 2) ret = tex0.Sample(sam0, input.tex0);
-   if((flags & 0xf) == 3) ret = texScale.Sample(sam0, val);
+   if((flags & 0xf) == 3) ret = texScale.Sample(sam1, val);
  
    float3 normal = input.normal;
    if((flags & 0x100) == 0x100)

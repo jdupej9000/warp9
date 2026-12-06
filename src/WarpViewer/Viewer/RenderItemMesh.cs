@@ -280,7 +280,7 @@ namespace Warp9.Viewer
             UpdateDrawCallSettings(job);
 
             if (lut is not null)
-                job.SetTexture(ctx, 1, lut, true);
+                job.SetTexture(ctx, 1, lut, true, createBilinear: false);
 
             constBuffDirty = true;
 

@@ -34,7 +34,7 @@ namespace Warp9.Viewer
         ConstBuffAssgn[]? cbuffShaderGeom;
         SemanticAssgn[]? inputSemanticAssgn;
         Dictionary<int, ConstantBufferPayload> constantBuffers = new Dictionary<int, ConstantBufferPayload>();
-        Dictionary<int, Texture> textures = new Dictionary<int, Texture>();
+        Dictionary<int, (Texture, bool)> textures = new Dictionary<int, (Texture, bool)>();
         ConstantBufferManager constantBuffersManager;
         ShaderRegistry shaderRegistry;
 
@@ -50,7 +50,7 @@ namespace Warp9.Viewer
         public void Dispose()
         {
             foreach(var kvp in textures)
-                kvp.Value.Dispose();
+                kvp.Value.Item1.Dispose();
 
             foreach(var kvp in vertBuffBindings)
                 kvp.Value.Dispose();
@@ -110,9 +110,10 @@ namespace Warp9.Viewer
             ApplyConstBuffPayloads(ctx, constantBuffers);
 
             foreach (var tex in textures)
-            {                
-                ctx.PixelShader.SetShaderResources(tex.Key, tex.Value.ResourceView);
-                ctx.PixelShader.SetSampler(tex.Key, stateCache.SamplerStateCache.Get(SamplerMode.Linear));
+            {
+                bool isBilinear = tex.Value.Item2;
+                ctx.PixelShader.SetShaderResources(tex.Key, tex.Value.Item1.ResourceView);
+                ctx.PixelShader.SetSampler(tex.Key, stateCache.SamplerStateCache.Get(isBilinear ? SamplerMode.Linear : SamplerMode.Nearest));
             }
 
             foreach (DrawCall dc in drawCalls.Values)
@@ -284,30 +285,30 @@ namespace Warp9.Viewer
             return textures.ContainsKey(slot);
         }
 
-        public void SetTexture(DeviceContext ctx, int slot, Bitmap bmp, bool isDynamic = false)
+        public void SetTexture(DeviceContext ctx, int slot, Bitmap bmp, bool isDynamic = false, bool createBilinear=true)
         {
-            if (textures.TryGetValue(slot, out Texture? tex) && tex is not null)
+            if (textures.TryGetValue(slot, out (Texture, bool) tex))
             {
-                if (tex.TryUpdateDynamic(ctx, bmp))
+                if (tex.Item1.TryUpdateDynamic(ctx, bmp))
                     return;
                 else
-                    tex.Dispose();
+                    tex.Item1.Dispose();
             }
 
-            textures[slot] = Texture.Create(ctx.Device, bmp, isDynamic);
+            textures[slot] = (Texture.Create(ctx.Device, bmp, isDynamic), createBilinear);
         }
 
-        public void SetTexture(DeviceContext ctx, int slot, Lut lut, bool isDynamic = false)
+        public void SetTexture(DeviceContext ctx, int slot, Lut lut, bool isDynamic = false, bool createBilinear = true)
         {
-            if (textures.TryGetValue(slot, out Texture? tex) && tex is not null)
+            if (textures.TryGetValue(slot, out (Texture, bool) tex))
             {
-                if (tex.TryUpdateDynamic(ctx, lut))
+                if (tex.Item1.TryUpdateDynamic(ctx, lut))
                     return;
                 else
-                    tex.Dispose();
+                    tex.Item1.Dispose();
             }
 
-            textures[slot] = Texture.Create(ctx.Device, lut, isDynamic);
+            textures[slot] = (Texture.Create(ctx.Device, lut, isDynamic), createBilinear);
         }
 
         public void SetShader(DeviceContext ctx, ShaderType sht, string name)
