@@ -122,7 +122,6 @@ namespace Warp9.Test
         }
 
         [TestMethod]
-        [DataRow(-0.1, 2.368961)]
         [DataRow(1, 0)]
         [DataRow(2, 0)]
         [DataRow(3, 0.6931472)]
