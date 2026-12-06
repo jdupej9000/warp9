@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Xml.Linq;
 using Warp9.Controls;
+using Warp9.Data;
 using Warp9.Model;
 using Warp9.Scene;
 
@@ -105,5 +106,20 @@ namespace Warp9.Viewer
             if (set) elem.Flags |= flag;
             else elem.Flags &= ~flag;
         }
+
+#region Commons
+        public readonly static System.Drawing.Color[] CommonGroupColors = [
+            System.Drawing.Color.FromArgb(0x1874CD),
+            System.Drawing.Color.FromArgb(0xCD2626),
+            System.Drawing.Color.FromArgb(0xA2CD5A),
+            System.Drawing.Color.FromArgb(0xCD950C),
+            System.Drawing.Color.FromArgb(0x9A32CD),
+            System.Drawing.Color.FromArgb(0xCD6839),
+            System.Drawing.Color.FromArgb(0xCDCD00),
+            System.Drawing.Color.FromArgb(0xCDC8B1)
+        ];
+
+        public readonly static Lut CommonContinuousColors = Lut.Create(128, Lut.JetColors);
+#endregion
     }
 }

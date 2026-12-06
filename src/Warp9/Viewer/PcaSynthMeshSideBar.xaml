@@ -70,7 +70,7 @@
 
         <Label Height="8" />
         
-        <TabControl x:Name="tabPages" Height="300" DockPanel.Dock="Top" Background="Transparent">
+        <TabControl x:Name="tabPages" Height="330" DockPanel.Dock="Top" Background="Transparent">
             <TabItem Header="Scatter" Background="Transparent">
                 <StackPanel Orientation="Vertical">
                     <Label Height="4" />
@@ -81,7 +81,8 @@
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="28" />
-                            <RowDefinition Height="28" />                            
+                            <RowDefinition Height="28" />
+                            <RowDefinition Height="28" />
                         </Grid.RowDefinitions>
 
                         <TextBlock Text="X PC" VerticalAlignment="Center" Grid.Column="0" Grid.Row="0" />
@@ -94,9 +95,10 @@
                                   ItemsSource="{Binding Path=PrincipalComponents}" 
                                   SelectedIndex="{Binding Path=ScatterYAxisPcIndex, Mode=TwoWay}"/>
 
-                        <!--<TextBlock Text="Group by" VerticalAlignment="Center" Grid.Column="0" Grid.Row="2" />
+                        <TextBlock Text="Group by" VerticalAlignment="Center" Grid.Column="0" Grid.Row="2" />
                         <ComboBox Height="24" VerticalAlignment="Center" Grid.Column="1" Grid.Row="2" 
-                                   ItemsSource="{Binding Path=Groupings}"/> -->
+                                   ItemsSource="{Binding Path=Groupings}"
+                                  SelectedIndex="{Binding Path=ScatterGroupingIndex, Mode=TwoWay}"/>
                     </Grid>
 
                     <ctls:ScatterPlotControl x:Name="scatPca" Width="200" Height="200" HorizontalAlignment="Left" 

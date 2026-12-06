@@ -91,20 +91,12 @@ namespace Warp9.Controls
 
         public event EventHandler<ScatterPlotPosInfo>? PlotPosChanged;
 
-        public void SetData(ReadOnlySpan<float> x, ReadOnlySpan<float> y, System.Drawing.Color[] colors)
+        public void SetData(ReadOnlySpan<float> x, ReadOnlySpan<float> y, System.Drawing.Color[]? colors = null)
         {
-            scatterColors = colors.Select((t) => Color.FromRgb(t.R, t.G, t.B)).ToArray();
-
-            MakeRange(x, y);
-            scatterPoints = MakeScatterPlot(x, y);
-            InvalidateVisual();
-            NotifyPosChange(0.5f * new Vector2((float)ActualWidth, (float)ActualHeight));
-            lastHot = null;
-        }
-
-        public void SetData(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
-        {
-            scatterColors = null;
+            if (colors is not null)
+                scatterColors = colors.Select((t) => Color.FromRgb(t.R, t.G, t.B)).ToArray();
+            else
+                scatterColors = null;
 
             MakeRange(x, y);
             scatterPoints = MakeScatterPlot(x, y);

@@ -45,9 +45,9 @@ namespace Warp9.Viewer
             histField.SetRange(x0, x1);
         }
 
-        public void UpdateScatterplot(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
-        {
-            scatPca.SetData(x, y);
+        public void UpdateScatterplot(ReadOnlySpan<float> x, ReadOnlySpan<float> y, System.Drawing.Color[]? colors = null)
+        {            
+            scatPca.SetData(x, y, colors);
         }
 
         private void histField_ScaleHover(object sender, float? e)

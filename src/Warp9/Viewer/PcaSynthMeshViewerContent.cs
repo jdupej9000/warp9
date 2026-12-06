@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Controls;
+using System.Windows.Navigation;
 using Warp9.Controls;
 using Warp9.Data;
 using Warp9.Model;
@@ -21,6 +22,9 @@ namespace Warp9.Viewer
         public long SourceEntry { get; init; }
         public string ColumnName { get; init; }
         public string[] Levels { get; init; }
+        public (double, double) Range { get; init; }
+        public bool IsContinous { get; init; }
+        public bool IsDefault { get; init; }
 
         public override string ToString()
         {
@@ -68,8 +72,8 @@ namespace Warp9.Viewer
             posAos = new Vector3[pcaObj.Dimension / 3];
             normAos = new Vector3[pcaObj.Dimension / 3];
 
-            //Groupings.Add(PcaScatterGrouping.None);
-            //GatherGroupingsFromEntry(pcaEntityKey);
+            Groupings.Add(PcaScatterGrouping.None);
+            GatherGroupingsFromEntry(pcaEntityKey);
 
             sidebar = new PcaSynthMeshSideBar(this);
         }
@@ -81,7 +85,7 @@ namespace Warp9.Viewer
         MatrixCollection pcaData;
         Mesh meanMesh;
         int mappedFieldIndex = 0;
-        int indexPcScatterX = 0, indexPcScatterY = 1;
+        int indexPcScatterX = 0, indexPcScatterY = 1, indexGroup = 0;
         //float[] tempSoa;
         Vector3[] posAos, normAos;
         string description = "PCA synthesis";
@@ -110,6 +114,12 @@ namespace Warp9.Viewer
         {
             get { return indexPcScatterY; }
             set { indexPcScatterY = value; UpdateScatter(); }
+        }
+
+        public int ScatterGroupingIndex
+        {
+            get { return indexGroup; }
+            set { indexGroup = value; UpdateScatter(); }
         }
 
         public override Page? GetSidebar()
@@ -146,8 +156,17 @@ namespace Warp9.Viewer
             UpdateMappedField(true);
         }
 
-        /*private void GatherGroupingsFromEntry(long key)
+        private void GatherGroupingsFromEntry(long key)
         {
+            if (Groupings.Count == 0)
+            {
+                Groupings.Add(new PcaScatterGrouping()
+                {
+                    DisplayName = "None",
+                    IsDefault = true
+                });
+            }
+
             if (project.Entries.TryGetValue(key, out ProjectEntry? entry) && entry is not null)
             {
                 if (entry.Payload.Table is not null)
@@ -156,12 +175,30 @@ namespace Warp9.Viewer
                     {
                         if (kvp.Value.ColumnType == SpecimenTableColumnType.Factor && kvp.Value.Names is not null)
                         {
-                            Groupings.Add(new PcaScatterGrouping() 
-                            { 
+                            Groupings.Add(new PcaScatterGrouping()
+                            {
                                 DisplayName = $"{kvp.Key} in {entry.Name}",
-                                SourceEntry = entry.Id,
+                                SourceEntry = key,
                                 ColumnName = kvp.Key,
-                                Levels = kvp.Value.Names
+                                Levels = kvp.Value.Names,
+                                IsContinous = false,
+                                IsDefault = false
+                            });
+                        }
+                        else if (kvp.Value.ColumnType == SpecimenTableColumnType.Real)
+                        {
+                            IReadOnlyList<double> vals = kvp.Value.GetData<double>();
+                            double rngMin = vals.SkipWhile((t) => !double.IsNormal(t)).Min();
+                            double rngMax = vals.SkipWhile((t) => !double.IsNormal(t)).Max();
+
+                            Groupings.Add(new PcaScatterGrouping()
+                            {
+                                DisplayName = $"{kvp.Key} in {entry.Name}",
+                                SourceEntry = key,
+                                ColumnName = kvp.Key,                               
+                                IsContinous = true,
+                                Range = (rngMin, rngMax),
+                                IsDefault = false
                             });
                         }
                     }
@@ -176,7 +213,7 @@ namespace Warp9.Viewer
                 if (entry.Deps.Count == 0 && entry.Payload.MeshCorrExtra is not null)
                     GatherGroupingsFromEntry(entry.Payload.MeshCorrExtra.DcaConfig.SpecimenTableKey);
             }
-        }*/
+        }
 
         private void ShowMesh()
         {
@@ -201,14 +238,53 @@ namespace Warp9.Viewer
             }
         }
 
+        private System.Drawing.Color[]? MakeGroupColors(PcaScatterGrouping grp)
+        {
+            if (!project.Entries.TryGetValue(grp.SourceEntry, out ProjectEntry? entry) ||
+                entry is null ||
+                entry.Payload.Table is null ||
+                !entry.Payload.Table.Columns.TryGetValue(grp.ColumnName, out SpecimenTableColumn? col) ||
+                col is null)
+            {
+                return null;
+            }
+
+            return col.GetData<int>()
+                .Select((t) => CommonGroupColors[t % CommonGroupColors.Length])
+                .ToArray();
+        }
+
+        private System.Drawing.Color[]? MakeContinuousColors(PcaScatterGrouping grp)
+        {
+            if (!project.Entries.TryGetValue(grp.SourceEntry, out ProjectEntry? entry) ||
+                entry is null ||
+                entry.Payload.Table is null ||
+                !entry.Payload.Table.Columns.TryGetValue(grp.ColumnName, out SpecimenTableColumn? col) ||
+                col is null)
+            {
+                return null;
+            }
+
+            return col.GetData<double>()
+                .Select((t) => CommonContinuousColors.Sample((float)((t - grp.Range.Item1) / (grp.Range.Item2 - grp.Range.Item1))))
+                .ToArray();
+        }
+
         private void UpdateScatter()
         {
+            PcaScatterGrouping grp = Groupings[indexGroup];
+            System.Drawing.Color[]? colors = null;
+            if (!grp.IsDefault && grp.IsContinous)
+                colors = MakeContinuousColors(grp);
+            else if(!grp.IsDefault && !grp.IsContinous)
+                colors = MakeGroupColors(grp);
+
             if (pcaData.TryGetMatrix(Native.Pca.KeyScores, out Matrix<float>? pcaScores) &&
-              pcaScores is not null &&
-              indexPcScatterX >= 0 && indexPcScatterX < pcaScores.Columns &&
-              indexPcScatterY >= 0 && indexPcScatterY < pcaScores.Columns)
+                pcaScores is not null &&
+                indexPcScatterX >= 0 && indexPcScatterX < pcaScores.Columns &&
+                indexPcScatterY >= 0 && indexPcScatterY < pcaScores.Columns)
             {
-                sidebar.UpdateScatterplot(pcaScores.GetColumn(indexPcScatterX), pcaScores.GetColumn(indexPcScatterY));
+                sidebar.UpdateScatterplot(pcaScores.GetColumn(indexPcScatterX), pcaScores.GetColumn(indexPcScatterY), colors);
             }
         }
 
