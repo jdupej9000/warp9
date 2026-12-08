@@ -152,9 +152,12 @@ namespace Warp9.Processing
             int nv = pcl0.VertexCount;
             float[] w = ArrayPool<float>.Shared.Rent(nv);
 
-            
+
             for (int i = 0; i < nv; i++)
+            {
+                w[i] = 0;
                 result[i] = 0;
+            }
 
             int nt = indices.Length;
             for (int i = 0; i < nt; i++)
