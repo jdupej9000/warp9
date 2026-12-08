@@ -62,6 +62,7 @@ namespace Warp9.JobItems
             {
                 ctx.WriteLog(ItemIndex, MessageKind.Information, $"Imputing vertices using TPS fitted to correctly registered points.");
 
+                int numDone = 0;
                 //for (int i = 0; i < corrPcls.Count; i++)
                 Parallel.For(0, corrPcls.Count, (i) =>
                 {
@@ -72,6 +73,9 @@ namespace Warp9.JobItems
                         corrPcls[i] = imputed;
                     else
                         ctx.WriteLog(ItemIndex, MessageKind.Warning, $"Imputation failed on model {i}.");
+
+                    numDone++;
+                    ctx.SetFineProgress(ItemIndex, (double)numDone / corrPcls.Count);
                 });
             }
 

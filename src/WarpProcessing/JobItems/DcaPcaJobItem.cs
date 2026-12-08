@@ -55,6 +55,7 @@ namespace Warp9.JobItems
                 ctx.WriteLog(ItemIndex, MessageKind.Information, "Fitting PCA.");
                 Pca pca = FitPca(dcaCorrPcls, allow);
 
+                ctx.SetFineProgress(ItemIndex, 0.5);
                 ctx.WriteLog(ItemIndex, MessageKind.Information, "Transforming source data into PCs.");
                 MatrixCollection mc = TransformToScores(dcaCorrPcls, pca);
 
