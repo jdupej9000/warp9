@@ -2,6 +2,7 @@
 using System.CodeDom;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 
 namespace Warp9.Jobs
 {
@@ -23,7 +24,7 @@ namespace Warp9.Jobs
 
         object stateLock = new object();
         readonly List<IJobItem> jobItems = new List<IJobItem>();
-        readonly HashSet<int> runningJobs = new HashSet<int>();
+        readonly Dictionary<int, double> runningJobs = new Dictionary<int, double>();
         JobExecutionStatus status;
 
         int nextItemIdx = 0, itemsDone = 0, itemsFailed = 0;
@@ -95,7 +96,7 @@ namespace Warp9.Jobs
                 if (item is not null)
                 {
                     itemIndex = nextItemIdx++;
-                    runningJobs.Add(itemIndex);
+                    runningJobs.Add(itemIndex, 0);
                 }
             }
 
@@ -133,6 +134,20 @@ namespace Warp9.Jobs
             }
 
             return false;
+        }
+
+        public void SetFineProgress(int jobIndex, double progress)
+        {
+            lock (stateLock)
+            {
+                if(runningJobs.ContainsKey(jobIndex))
+                    runningJobs[jobIndex] = progress;
+            }
+        }
+
+        public double GetTotalFineProgress()
+        {
+            return runningJobs.Sum((t) => t.Value);
         }
 
         public IJobContext DetachContext()

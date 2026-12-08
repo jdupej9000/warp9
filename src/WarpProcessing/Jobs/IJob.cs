@@ -18,5 +18,8 @@ namespace Warp9.Jobs
         public bool TryExecuteNext();
 
         public IJobContext DetachContext();
+
+        public void SetFineProgress(int jobIndex, double progress);
+        public double GetTotalFineProgress();
     }
 }

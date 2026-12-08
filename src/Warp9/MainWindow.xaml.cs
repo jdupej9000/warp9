@@ -88,7 +88,7 @@ namespace Warp9
                         lblStatusMain.Text = $"({e.NumItemsDone} of {e.NumItems} done) {e.CurrentItemText}";
 
                     prbStatusProgress.Visibility = Visibility.Visible;
-                    prbStatusProgress.Value = e.NumItemsDone;
+                    prbStatusProgress.Value = e.NumItemsDone + e.FineProgress;
                     prbStatusProgress.Maximum = e.NumItems;
                 }
                 else

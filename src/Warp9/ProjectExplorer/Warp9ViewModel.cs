@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Windows.Forms;
 using Warp9.Data;
 using Warp9.Forms;
+using Warp9.JobItems;
 using Warp9.Jobs;
 using Warp9.JsonConverters;
 using Warp9.Model;
@@ -83,14 +84,16 @@ namespace Warp9.ProjectExplorer
 
             if (destPath != null)
             {
-                try
+                Model.StartJob(SaveJob.Create(Project, destPath, Model), "Save to file");
+
+                /*try
                 {
                     Model.Save(destPath);
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show("Failed to save the project: " + ex.Message, "Warp9 - Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                }*/
             }
         }
 

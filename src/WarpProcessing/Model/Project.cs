@@ -308,8 +308,10 @@ namespace Warp9.Model
             return ret;
         }
 
-        public void Save(IProjectArchive destArchive)
+        public void Save(IProjectArchive destArchive, IProgressSink? progress = null)
         {
+            progress?.StartingJob(references.Count + 1);
+
             Dictionary<long, ProjectReferenceInfo> savedRefs = new Dictionary<long, ProjectReferenceInfo>();
             string workingDir = destArchive.WorkingDirectory;
 
@@ -317,10 +319,12 @@ namespace Warp9.Model
             foreach(var kvp in references)
             {
                 long refKey = kvp.Key;
-                ProjectReference pr = kvp.Value;
+                ProjectReference pr = kvp.Value;                
 
                 if (pr.Info.IsInternal && !pr.HasNativeObject)
                 {
+                    progress?.StartingTask(refIdx, $"Copying internal #{refKey}.");
+
                     if (archive is null)
                         throw new InvalidOperationException("Cannot copy reference from a closed archive.");
 
@@ -329,6 +333,8 @@ namespace Warp9.Model
                 }
                 else if (pr.Info.IsInternal && pr.HasNativeObject)
                 {
+                    progress?.StartingTask(refIdx, $"Writing internal #{refKey}");
+
                     using Stream destRefStream = destArchive.CreateFile(pr.Info.FileName);
                     if (!CodecBank.ProjectCodecs.TryEncodeObject(destRefStream, pr.NativeObject!, pr.Info.Format, null))
                         throw new NotSupportedException();
@@ -337,6 +343,8 @@ namespace Warp9.Model
                 }
                 else if(!pr.Info.IsInternal) // external reference
                 {
+                    progress?.StartingTask(refIdx, $"Writing external #{refKey} using {settings.ExternalReferencePolicy}.");
+
                     savedRefs[refKey] = settings.ExternalReferencePolicy switch
                     {
                         ProjectExternalReferencePolicy.KeepExternalAbsolutePaths => pr.Info.WithAbsolutePath(workingDir),
@@ -346,13 +354,19 @@ namespace Warp9.Model
                     };
                 }
 
+                progress?.FinishedTask();
+
                 refIdx++;
             }
 
             int manifestTask = references.Count;
 
+            progress?.StartingTask(refIdx, "Writing manifest.");
             using Stream streamManifest = destArchive.CreateFile(ManifestFileName);
             MakeManifest(streamManifest, savedRefs);
+
+            progress?.FinishedTask();
+            progress?.FinishedJob();
         }
 
         private void InitJsonOptions()

@@ -15,9 +15,15 @@ namespace Warp9.Jobs
         }
 
         public event EventHandler<string> LogMessage;
+        public event EventHandler<(int, double)> FineProgress;
 
         public JobWorkspace Workspace { get; init; } = new JobWorkspace();
         public Project Project { get; init; }
+
+        public void SetFineProgress(int jobItemIndex, double progress)
+        {
+            FineProgress?.Invoke(this, (jobItemIndex, progress));
+        }
 
         public void WriteLog(int jobItemIndex, MessageKind kind, string message, string? logWorkspaceItem=null)
         {

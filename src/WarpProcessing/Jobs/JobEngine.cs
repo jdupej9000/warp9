@@ -28,6 +28,7 @@ namespace Warp9.Jobs
             NumItemsDone = cur.NumItemsDone;
             NumItemsFailed = cur.NumItemsFailed;
             CurrentItemText = cur.Title + ": " + cur.StatusText;
+            FineProgress = cur.GetTotalFineProgress();
         }
 
         public bool IsBusy { get; private init; } = false;
@@ -36,6 +37,7 @@ namespace Warp9.Jobs
         public int NumItemsFailed { get; private init; } = 0;
         public int NumItems { get; private init; } = 0;
         public string CurrentItemText { get; private init; } = string.Empty;
+        public double FineProgress { get; private init; } = 0;
     }
 
     public class JobEngine : IDisposable
@@ -58,11 +60,14 @@ namespace Warp9.Jobs
         }
 
         private object contextLock = new object();
+        private DateTime lastFineProgressUpdate = DateTime.MinValue;
         private readonly int workerCount;
         private readonly Thread[] workers;
         private BackgroundWorkerContext[] contexts;
         private Queue<IJob> jobs = new Queue<IJob>();
         public event EventHandler<JobEngineProgress>? ProgressChanged;
+
+        public int FineJobUpdateLimitMilliseconds { get; set; } = 250;
 
         public IJob? CurrentJob
         {
@@ -109,6 +114,20 @@ namespace Warp9.Jobs
             }
 
             return true;
+        }
+
+        public void SetFineProgress(int jobIndex, double progress)
+        {
+            CurrentJob?.SetFineProgress(jobIndex, progress);
+
+            DateTime now = DateTime.Now;
+            double sinceLastUpdate = (now - lastFineProgressUpdate).TotalMilliseconds;
+
+            if (sinceLastUpdate > FineJobUpdateLimitMilliseconds)
+            {
+                UpdateProgress();
+                lastFineProgressUpdate = now;
+            }
         }
 
 

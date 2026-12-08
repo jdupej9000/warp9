@@ -32,13 +32,13 @@ namespace Warp9.ProjectExplorer
         public event EventHandler<string> LogMessage;
         public event EventHandler<ModelEventInfo> ModelEvent;
 
-        public void Save(string fileName)
+        public void Save(string fileName, IProgressSink? sink)
         {
             if (File.Exists(fileName))
             {
                 string tempArchiveFileName = fileName + ".w9temp";
                 Warp9ProjectArchive arch = new Warp9ProjectArchive(tempArchiveFileName, true);
-                Project.Save(arch);
+                Project.Save(arch, sink);
                 arch.Dispose();
 
                 IProjectArchive? oldArch = Project.SwitchToSavedArchive(null);
@@ -56,7 +56,7 @@ namespace Warp9.ProjectExplorer
             else
             {
                 Warp9ProjectArchive arch = new Warp9ProjectArchive(fileName, true);
-                Project.Save(arch);
+                Project.Save(arch, sink);
                 arch.Dispose();
 
                 Warp9ProjectArchive archSaved = new Warp9ProjectArchive(fileName, false, Options.Instance.NumWorkerThreads > 1);
@@ -71,6 +71,7 @@ namespace Warp9.ProjectExplorer
         {
             ProjectJobContext ctx = new ProjectJobContext(Project);
             ctx.LogMessage += OnJobMessage;
+            ctx.FineProgress += OnFineProgress;
 
             Job job = Job.Create(items, ctx, title);
             ModelEvent?.Invoke(this, new ModelEventInfo(ModelEventKind.JobStarting));
@@ -87,6 +88,11 @@ namespace Warp9.ProjectExplorer
         private void OnJobMessage(object? sender, string msg)
         {
             LogMessage?.Invoke(sender, msg);
+        }
+
+        private void OnFineProgress(object? sender, (int, double) prg)
+        {
+            JobEngine.SetFineProgress(prg.Item1, prg.Item2);            
         }
     }
 }
