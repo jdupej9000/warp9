@@ -103,7 +103,7 @@
       <AdditionalCompilerOptions>
       </AdditionalCompilerOptions>
       <Warning>InheritFromHost</Warning>
-      <CodeGeneration>compute_75,sm_75</CodeGeneration>
+      <CodeGeneration>compute_75,sm_75;compute_120,sm_120</CodeGeneration>
       <FastMath>true</FastMath>
       <CudaRuntime>Shared</CudaRuntime>
     </CudaCompile>
@@ -169,7 +169,7 @@
       <AdditionalOptions>-ftz=true -allow-unsupported-compiler --verbose %(AdditionalOptions)</AdditionalOptions>
       <CudaRuntime>Shared</CudaRuntime>
       <NvccCompilation>compile</NvccCompilation>
-      <CodeGeneration>compute_75,sm_75</CodeGeneration>
+      <CodeGeneration>compute_75,sm_75;compute_120,sm_120</CodeGeneration>
     </CudaCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Test|x64'">
@@ -231,7 +231,7 @@
       <AdditionalOptions>-ftz=true -allow-unsupported-compiler %(AdditionalOptions)</AdditionalOptions>
       <CudaRuntime>Shared</CudaRuntime>
       <NvccCompilation>compile</NvccCompilation>
-      <CodeGeneration>compute_75,sm_75</CodeGeneration>
+      <CodeGeneration>compute_75,sm_75;compute_120,sm_120</CodeGeneration>
     </CudaCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
