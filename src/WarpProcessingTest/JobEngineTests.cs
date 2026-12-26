@@ -34,6 +34,17 @@ namespace Warp9.Test
         TestJobItem(index, "parallel", dest, JobItemFlags.None)
     { }
 
+    class QuietJobItem(int index, List<int> dest) :
+        TestJobItem(index, "quiet", dest, JobItemFlags.None)
+    {
+        protected override bool RunInternal(IJob job, ProjectJobContext ctx)
+        {
+            lock (result)
+                result.Add(ItemIndex);
+            return true;
+        }
+    }
+
     class SerialJobItem(int index, List<int> dest) : 
         TestJobItem(index, "serial", dest, JobItemFlags.RunsAlone)
     { }
@@ -86,6 +97,36 @@ namespace Warp9.Test
         }
 
         const int NumPasses = 1;
+
+        [TestMethod]
+        [DoNotParallelize]
+        public void ProgressWhileRunningTest()
+        {
+            // Progress is queried continuously while workers start and finish items.
+            const int NumItems = 20000;
+            const int NumWorkers = 4;
+
+            List<int> x = new List<int>();
+            ProjectJobContext ctx = new ProjectJobContext(Project.CreateEmpty());
+            Job job = Job.Create(Enumerable.Range(0, NumItems).Select((i) => new QuietJobItem(i, x)), ctx);
+
+            Task[] workers = new Task[NumWorkers];
+            for (int i = 0; i < NumWorkers; i++)
+                workers[i] = Task.Run(() => { while (job.TryExecuteNext()) ; });
+
+            Task all = Task.WhenAll(workers);
+            while (!all.IsCompleted)
+            {
+                Assert.AreEqual(0.0, job.GetTotalFineProgress());
+                Assert.IsTrue(job.NumConcurrentItems <= NumWorkers);
+            }
+
+            all.GetAwaiter().GetResult();
+            Assert.IsTrue(job.IsCompleted);
+            Assert.AreEqual(NumItems, job.NumItemsDone);
+            Assert.AreEqual(0, job.NumItemsFailed);
+            Assert.AreEqual(NumItems, x.Count);
+        }
 
         [TestMethod]
         [DoNotParallelize]
