@@ -71,30 +71,44 @@ namespace Warp9.Processing
                 });
         }
 
+        // Signed normalwise distances of all samples to a common surface, i.e. the data tested in SignedSurfaceDistanceWelchTest.
+        // Values for all vertices in sample 0 come first, then all vertices in sample 1, etc.
         public static float[] SignedSurfaceDistanceFullMatrix(Mesh projectionMesh, PointCloud[] sample)
+        {
+            return DistanceFullMatrix(projectionMesh, sample, (d, norm) => Vector3.Dot(d, norm));
+        }
+
+        // Euclidean distances (with sign wrt. normal) of all samples to a common surface, i.e. the data tested in
+        // SignedVertexDistanceWelchTest. The layout is the same as in SignedSurfaceDistanceFullMatrix.
+        public static float[] SignedVertexDistanceFullMatrix(Mesh projectionMesh, PointCloud[] sample)
+        {
+            return DistanceFullMatrix(projectionMesh, sample, (d, norm) => d.Length() * MathF.Sign(Vector3.Dot(d, norm)));
+        }
+
+        private static float[] DistanceFullMatrix(Mesh projectionMesh, PointCloud[] sample, Func<Vector3, Vector3, float> fun)
         {
             int n = sample.Length;
             int m = projectionMesh.VertexCount;
 
             if (!projectionMesh.TryGetData(MeshSegmentSemantic.Position, out BufferSegment<Vector3> projPos) ||
                 !projectionMesh.TryGetData(MeshSegmentSemantic.Normal, out BufferSegment<Vector3> projNorm))
-                throw new InvalidOperationException();
+                throw new InvalidOperationException("Cannot extract the position or normal fields.");
 
             ReadOnlySpan<Vector3> pp = projPos.Data;
             ReadOnlySpan<Vector3> pn = projNorm.Data;
 
             float[] ret = new float[m * n];
 
-            int idx = 0;
             for (int j = 0; j < n; j++)
             {
-                if (!projectionMesh.TryGetData(MeshSegmentSemantic.Position, out BufferSegment<Vector3> samplePos))
-                    continue;
+                if (sample[j].VertexCount != m ||
+                    !sample[j].TryGetData(MeshSegmentSemantic.Position, out BufferSegment<Vector3> samplePos))
+                    throw new InvalidOperationException("Point clouds not homologous or without positions.");
 
                 ReadOnlySpan<Vector3> sp = samplePos.Data;
 
                 for (int i = 0; i < m; i++)
-                    ret[idx++] = Vector3.Dot(sp[i] - pp[i], pn[i]);
+                    ret[j * m + i] = fun(sp[i] - pp[i], pn[i]);
             }
 
             return ret;
