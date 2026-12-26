@@ -181,21 +181,19 @@ namespace warpcore::impl
         const float thresh = logf(AffinityThresh) / factor;
 
 #if defined(WCORE_AVX512)
-        if(has_feature(WCORE_OPTPATH::AVX512))
-            cpd_psumpt1_avx512(m, n, thresh, factor, denom, x, t, psum, pt1);          
-        else
+        cpd_psumpt1_avx512(m, n, thresh, factor, denom, x, t, psum, pt1);
+#else
+        cpd_psumpt1_avx2(m, n, thresh, factor, denom, x, t, psum, pt1);
 #endif
-            cpd_psumpt1_avx2(m, n, thresh, factor, denom, x, t, psum, pt1);
        
         double tol = cpd_error(n, psum, sigma2);
         cpd_recip(n, psum);
 
 #if defined(WCORE_AVX512)
-        if (has_feature(WCORE_OPTPATH::AVX512))          
-            cpd_p1px_avx512(m, n, thresh, factor, denom, x, t, psum, p1, px);
-        else           
+        cpd_p1px_avx512(m, n, thresh, factor, denom, x, t, psum, p1, px);
+#else
+        cpd_p1px_avx2(m, n, thresh, factor, denom, x, t, psum, p1, px);
 #endif
-            cpd_p1px_avx2(m, n, thresh, factor, denom, x, t, psum, p1, px);
   
         return tol;
     }
