@@ -21,6 +21,8 @@
     <RootNamespace>WarpCore</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
     <ResolveNuGetPackages>False</ResolveNuGetPackages>
+    <!-- The instruction set of the DLL being built, avx2 or avx512. Every build makes both, see WarpCore.targets. -->
+    <WarpCoreIsa Condition="'$(WarpCoreIsa)'==''">avx2</WarpCoreIsa>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
@@ -46,6 +48,12 @@
     <EnableASAN>false</EnableASAN>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <!-- This has to come before the CUDA props, which copy the value of IntDir. -->
+  <PropertyGroup>
+    <TargetName>WarpCore-$(WarpCoreIsa)</TargetName>
+    <IntDir>$(IntDir)$(WarpCoreIsa)\</IntDir>
+    <IntermediateOutputPath>$(IntDir)</IntermediateOutputPath>
+  </PropertyGroup>
   <ImportGroup Label="ExtensionSettings">
     <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA 13.5.props" />
   </ImportGroup>
@@ -233,6 +241,13 @@
       <NvccCompilation>compile</NvccCompilation>
       <CodeGeneration>compute_75,sm_75;compute_120,sm_120</CodeGeneration>
     </CudaCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(WarpCoreIsa)'=='avx512'">
+    <ClCompile>
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions512</EnableEnhancedInstructionSet>
+      <!-- This turns on the 512-bit packets in Eigen. Its hand-unrolled GEMM and TRSM kernels are off, because MSVC did not finish optimizing them in 10 minutes. -->
+      <PreprocessorDefinitions>EIGEN_USE_AVX512_GEMM_KERNELS=0;EIGEN_USE_AVX512_TRSM_KERNELS=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="config.h" />

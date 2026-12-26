@@ -25,11 +25,14 @@ namespace warpcore::impl
 
     void cpd_psumpt1(int i0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
     void cpd_psumpt1_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
-    void cpd_psumpt1_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
 
     void cpd_p1px(int j0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
     void cpd_p1px_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
+
+#if defined(WCORE_AVX512)
+    void cpd_psumpt1_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
     void cpd_p1px_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
+#endif
     
     class GMulOp
     {
@@ -177,18 +180,20 @@ namespace warpcore::impl
         constexpr float AffinityThresh = 1e-6f;
         const float thresh = logf(AffinityThresh) / factor;
 
-        if(has_feature(WCORE_OPTPATH::AVX512))
-            cpd_psumpt1_avx512(m, n, thresh, factor, denom, x, t, psum, pt1);          
-        else
-            cpd_psumpt1_avx2(m, n, thresh, factor, denom, x, t, psum, pt1);
+#if defined(WCORE_AVX512)
+        cpd_psumpt1_avx512(m, n, thresh, factor, denom, x, t, psum, pt1);
+#else
+        cpd_psumpt1_avx2(m, n, thresh, factor, denom, x, t, psum, pt1);
+#endif
        
         double tol = cpd_error(n, psum, sigma2);
         cpd_recip(n, psum);
 
-        if (has_feature(WCORE_OPTPATH::AVX512))          
-            cpd_p1px_avx512(m, n, thresh, factor, denom, x, t, psum, p1, px);
-        else           
-            cpd_p1px_avx2(m, n, thresh, factor, denom, x, t, psum, p1, px);
+#if defined(WCORE_AVX512)
+        cpd_p1px_avx512(m, n, thresh, factor, denom, x, t, psum, p1, px);
+#else
+        cpd_p1px_avx2(m, n, thresh, factor, denom, x, t, psum, p1, px);
+#endif
   
         return tol;
     }
@@ -486,6 +491,7 @@ namespace warpcore::impl
         cpd_psumpt1(nb, m, n, thresh, expFactor, denomAdd, x, t, psum, pt1);
     }
 
+#if defined(WCORE_AVX512)
     void cpd_psumpt1_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1)
     {
         constexpr int BlockSize = 16;
@@ -530,6 +536,7 @@ namespace warpcore::impl
 
         cpd_psumpt1(nb, m, n, thresh, expFactor, denomAdd, x, t, psum, pt1);
     }
+#endif
 
     double cpd_error(int n, const float* psum, float sigma2)
     {
@@ -680,6 +687,7 @@ namespace warpcore::impl
         cpd_p1px(mb, m, n, thresh, expFactor, denomAdd, x, t, psum, p1, px);
     }
 
+#if defined(WCORE_AVX512)
     void cpd_p1px_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px)
     {
         constexpr int BlockSize = 16;
@@ -740,5 +748,6 @@ namespace warpcore::impl
 
         cpd_p1px(mb, m, n, thresh, expFactor, denomAdd, x, t, psum, p1, px);
     }
+#endif
 
 };

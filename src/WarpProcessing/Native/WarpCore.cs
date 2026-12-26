@@ -2,8 +2,10 @@
 using System.Data;
 using System.Diagnostics;
 using System.Numerics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
 using System.Text;
 using Warp9.Utils;
 
@@ -401,72 +403,96 @@ namespace Warp9.Native
 
     public static partial class WarpCore
     {
+        // The imports use this name. It is resolved to one of the DLLs below when WarpCore is first used.
+        private const string LibraryName = "WarpCore";
+        private const string LibraryNameAvx2 = "WarpCore-avx2";
+        private const string LibraryNameAvx512 = "WarpCore-avx512";
+
+        static WarpCore()
+        {
+            NativeLibrary.SetDllImportResolver(typeof(WarpCore).Assembly, ResolveLibrary);
+        }
+
         #region Private
-        [LibraryImport("WarpCore")]
+        // These are all the extensions that the compiler may use in WarpCore-avx512.dll (/arch:AVX512).
+        // IsSupported also covers whether the operating system has AVX-512 enabled.
+        private static bool IsAvx512Supported =>
+            Avx512F.IsSupported && Avx512F.VL.IsSupported && Avx512BW.IsSupported &&
+            Avx512CD.IsSupported && Avx512DQ.IsSupported;
+
+        private static nint ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
+        {
+            if (libraryName != LibraryName)
+                return nint.Zero; // use the default resolution
+
+            return NativeLibrary.Load(IsAvx512Supported ? LibraryNameAvx512 : LibraryNameAvx2, assembly, searchPath);
+        }
+
+        [LibraryImport(LibraryName)]
         private static partial int set_optpath(int path);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         private static partial int wcore_get_info(int index, Span<byte> utf8buffer, int bufferSizeBytes);
         #endregion
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int cpd_init(ref CpdInfo info, int method, nint y, nint init);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int cpd_process(ref CpdInfo cpd, nint x, nint y, nint init, nint t, ref CpdResult result);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int gpa_fit(nint ppdata, nint pallow, int d, int n, int m, nint xforms, nint mean, ref GpaResult result);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int rigid_transform(nint data, int d, int m, nint xforms, nint result);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int pcl_stat(nint x, int d, int m, ref PclStat3 stat);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int opa_fit(nint t, nint x, nint allow, int d, int m, ref Rigid3 xform);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int search_build(int structure, nint vert, nint idx, int nv, int nt, nint config, ref nint ctx);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int search_free(nint ctx);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int search_direct(int kind, nint orig, nint dir, nint vert, int n);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int search_query(nint ctx, int kind, ref SearchQueryConfig cfg, nint orig, nint dir, int n, nint hit, nint info);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int search_info(nint ctx, int kind, int param, nint res, int ressize);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int clust_fit(nint x, int d, int n, int k, nint cent, nint label, int method);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int pca_fit(ref PcaInfo pca, nint ppdata, nint allow, nint pcs, nint lambda);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int pca_data_to_scores(ref PcaInfo pca, nint data, nint pcs, nint allow, nint scores);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int pca_scores_to_data(ref PcaInfo pca, nint scores, nint pcs, nint data);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int pcl_impute(ref ImputeInfo info, nint data, nint templ, nint valid_mask);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int transform_fit(ref FitTransformInfo info, int m, nint src, nint dest, ref nint ctx);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int transform_apply(nint ctx, int m, nint x, nint y);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int transform_destroy(nint ctx);
 
-        [LibraryImport("WarpCore")]
+        [LibraryImport(LibraryName)]
         public static partial int get_eigs_cormat(nint x, int dim, int obs, int numeigs, nint eigs_dest);
 
         public static string GetInfoString(WarpCoreInfoIndex wcii)

@@ -13,6 +13,10 @@
 #include <Eigen/Core>
 #include <Spectra/Util/Version.h>
 
+#if defined(WCORE_AVX512) != defined(EIGEN_VECTORIZE_AVX512)
+#error Eigen and WarpCore must be compiled for the same instruction set.
+#endif
+
 using namespace std;
 using namespace warpcore::impl;
 using namespace Eigen;

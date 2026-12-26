@@ -28,7 +28,7 @@ namespace Warp9
 
         private void PopulateDebugItems()
         {
-            // Force WarpCore.dll to be loaded.
+            // Force the WarpCore DLL to be loaded.
             WarpCore.GetInfoString(WarpCoreInfoIndex.VERSION);
 
             Dispatcher.Invoke(() =>

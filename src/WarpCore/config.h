@@ -34,6 +34,12 @@
 
 #endif
 
+// Set when compiling WarpCore-avx512.dll (/arch:AVX512). All code that uses AVX-512 must be
+// gated by this, because WarpCore-avx2.dll has to run on CPUs without AVX-512.
+#if defined(__AVX512F__) && defined(__AVX512CD__) && defined(__AVX512BW__) && defined(__AVX512DQ__) && defined(__AVX512VL__)
+    #define WCORE_AVX512
+#endif
+
 #define WCORE_VER (0002)
 
 #define WCORE_ASSERT(x) assert(x)

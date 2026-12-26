@@ -21,7 +21,8 @@ Section
 	File ${SrcDir}\CHANGELOG.md
 
 	File ${SrcDir}\libopenblas.dll		
-	File ${SrcDir}\WarpCore.dll
+	File ${SrcDir}\WarpCore-avx2.dll
+	File ${SrcDir}\WarpCore-avx512.dll
 	File ${SrcDir}\WarpProcessing.dll
 	File ${SrcDir}\WarpViewer.dll
 
