@@ -9,7 +9,9 @@ namespace warpcore::impl
 {
     void atdba_scalar(const float* a, int n, int m, const float* b, float alpha, float* y);
     void atdba_avx2(const float* a, int n, int m, const float* b, float alpha, float* y);
+#if defined(WCORE_AVX512)
     void atdba_avx512(const float* a, int n, int m, const float* b, float alpha, float* y);
+#endif
 
     __m256 _mm256_abs_ps(__m256 x)
     {
@@ -79,6 +81,7 @@ namespace warpcore::impl
         return r;
     }
 
+#if defined(WCORE_AVX512)
     __m512 WCORE_VECCALL expf_fast(__m512 x)
     {
         // adapted from http://software-lisc.fbk.eu/avx_mathfun/avx_mathfun.h
@@ -104,6 +107,7 @@ namespace warpcore::impl
         r = _mm512_castsi512_ps(_mm512_add_epi32(j, _mm512_castps_si512(p))); /* r = p * 2^i*/
         return r;
     }
+#endif
 
     __m256 WCORE_VECCALL expf_schraudolph(__m256 x)
     {
@@ -130,6 +134,7 @@ namespace warpcore::impl
         return _mm_cvtss_f32(reduce);
     }
 
+#if defined(WCORE_AVX512)
     float WCORE_VECCALL reduce_add(__m512 v)
     {
         __m128 reduce = _mm_add_ps(_mm512_extractf32x4_ps(v, 0), _mm512_extractf32x4_ps(v, 2));
@@ -138,6 +143,7 @@ namespace warpcore::impl
         reduce = _mm_hadd_ps(reduce, reduce);
         return _mm_cvtss_f32(reduce);
     }
+#endif
 
     int WCORE_VECCALL reduce_add_i32(__m256i v)
     {

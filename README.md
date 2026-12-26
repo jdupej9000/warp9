@@ -8,6 +8,7 @@ This is a toolkit primarily intended for dense geometric morphometry.
 
 The toolkit can be broken down to these parts:
 - **WarpCore** is a native library that concentrates all the performance-intensive code. 
+It is always built as two DLLs, `WarpCore-avx2.dll` and `WarpCore-avx512.dll`. WarpProcessing loads the AVX-512 one if the CPU supports it, and the AVX2 one otherwise.
 Its features include registration algorithms, spatial searching structures, data conversion etc.
 - **WarpViewer** is a .NET library that provides 3D rendering capabilities over Direct3D 11, as well as data structures for holding meshes and similar data.
 - **WarpProcessing** has native imports from WarpCore and uses them to perform mesh processing, DCA, Procrustes transform etc.

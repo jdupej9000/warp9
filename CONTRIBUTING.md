@@ -48,6 +48,7 @@ Feel free to include blank lines whenever it is useful for readability.
 
 ### Performance
 AVX2+FMA3 is the minimum required ISA. All code written for AVX512 or CUDA must have an AVX2 or unoptimized path.
+AVX512 code must be gated by `#if defined(WCORE_AVX512)`, which is set only when compiling `WarpCore-avx512.dll`.
 
 Avoid exceptions in performance-intensive code.
 

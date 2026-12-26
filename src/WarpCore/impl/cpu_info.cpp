@@ -21,8 +21,10 @@ namespace warpcore::impl
 		if (is_bit(regs[1], 5))
 			features |= (int)WCORE_OPTPATH::AVX2;
 
+#if defined(WCORE_AVX512)
 		if (is_bit(regs[1], 16)) // TODO: check more than avx512.f
 			features |= (int)WCORE_OPTPATH::AVX512;
+#endif
 
 		if (is_bit(regs[3], 15))
 			features |= (int)WCORE_OPTPATH::HYBRID;

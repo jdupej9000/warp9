@@ -5,6 +5,7 @@ using System.Drawing.Imaging;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
 using System.Text;
 using System.Windows.Forms.Design;
 using Warp9.Data;
@@ -116,6 +117,24 @@ namespace Warp9.Test
             }
         }
 
+        [TestMethod]
+        public void LibrarySelectionTest()
+        {
+            WarpCore.GetInfoString(WarpCoreInfoIndex.VERSION); // force the library to be loaded
+
+            List<string> loaded = new List<string>();
+            foreach (ProcessModule module in Process.GetCurrentProcess().Modules)
+            {
+                if (module.ModuleName.StartsWith("WarpCore", StringComparison.OrdinalIgnoreCase))
+                    loaded.Add(module.ModuleName.ToLowerInvariant());
+            }
+
+            bool avx512 = Avx512F.IsSupported && Avx512F.VL.IsSupported && Avx512BW.IsSupported &&
+                Avx512CD.IsSupported && Avx512DQ.IsSupported;
+
+            CollectionAssert.AreEqual(new string[] { avx512 ? "warpcore-avx512.dll" : "warpcore-avx2.dll" }, loaded);
+            StringAssert.Contains(WarpCore.GetInfoString(WarpCoreInfoIndex.EIGEN_VERSION), avx512 ? "avx512" : "avx2");
+        }
 
         [TestMethod]
         [DataRow(CpdInitMethod.CPD_INIT_EIGENVECTORS)]

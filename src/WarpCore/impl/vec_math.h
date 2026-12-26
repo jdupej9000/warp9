@@ -10,13 +10,16 @@ namespace warpcore::impl
 
     float WCORE_VECCALL expf_fast(float x);
     __m256 WCORE_VECCALL expf_fast(__m256 x);
-    __m512 WCORE_VECCALL expf_fast(__m512 x);
     __m256 WCORE_VECCALL expf_schraudolph(__m256 x);
     
     double WCORE_VECCALL reduce_add(__m256d v);
     float WCORE_VECCALL reduce_add(__m256 v);
-    float WCORE_VECCALL reduce_add(__m512 v);
     int WCORE_VECCALL reduce_add_i32(__m256i v);
+
+#if defined(WCORE_AVX512)
+    __m512 WCORE_VECCALL expf_fast(__m512 x);
+    float WCORE_VECCALL reduce_add(__m512 v);
+#endif
 
     float WCORE_VECCALL reduce_min(__m256 v);
     float WCORE_VECCALL reduce_max(__m256 v);

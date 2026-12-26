@@ -1,6 +1,7 @@
 # warp9 Change Log
 
 ## Unreleased
+- WarpCore is now built as WarpCore-avx2.dll and WarpCore-avx512.dll. The one that suits the CPU is loaded at startup.
 - Fixed CSV export of non-square matrices, such as PCA scores, which wrote wrong values.
 - Added original CPD initialization with eigenvectors (Myronenko 2010).
 - Rewrote high-dimensional PCA, uses low-rank decomposition if appropriate.
