@@ -1,29 +1,13 @@
 #pragma once
 
 #include "../config.h"
-#include <Eigen/Core>
 
 namespace warpcore::impl
 {
-    class ColumnCorrelationOp
-    {
-    public:
-        using Scalar = float;
-
-        ColumnCorrelationOp(const float* p, int d, int n);
-
-        Eigen::Index rows() const { return _n; }
-        Eigen::Index cols() const { return _n; }
-
-        
-        void perform_op(const Scalar* _xin, Scalar* y_out) const;
-
-    private:
-        //using ColMajorMatrixF = Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::ColMajor>;
-        Eigen::Map<const Eigen::MatrixXf> _x;
-        int _d, _n;
-        Eigen::VectorXf _mean, _inv_std;
-        std::vector<bool> _degenerate;
-    };
-
+    // Finds the k largest eigenvalues, in descending order, of the d x d correlation matrix
+    // between the rows (variables) of x, a column-major d x n matrix with observations in columns.
+    // Rows with zero variance are ignored, i.e. they only contribute zero eigenvalues. All values
+    // past the rank of the correlation matrix, which is at most min(d, n-1), are set to zero.
+    // Returns the number of eigenvalues that were calculated, or a negative WCORE_STATUS.
+    int cormat_eigenvalues(const float* x, int d, int n, int k, float* eigs);
 };

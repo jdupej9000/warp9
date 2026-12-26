@@ -1,63 +1,69 @@
 #include "eigs.h"
+#include "../defs.h"
+#include <algorithm>
 #include <cmath>
 #include <Eigen/Core>
-#include <Spectra/SymEigsSolver.h>
+#include <Eigen/Eigenvalues>
 
 using namespace std;
 using namespace Eigen;
-using namespace Spectra;
 
 namespace warpcore::impl
 {
-    ColumnCorrelationOp::ColumnCorrelationOp(const float* p, int d, int n) :
-        _x(Eigen::Map<const Eigen::MatrixXf>(p, d, n)),
-        _d(d), _n(n),
-        _mean(n),
-        _inv_std(n),
-        _degenerate(n, false)
+    // Loads nb rows of x (d x n) starting with r, centers them and scales them to unit length.
+    // With all rows treated like this in Z, the correlation matrix is Z * Z'.
+    static void load_standardized_rows(MatrixXd& z, const Map<const MatrixXf>& x, int r, int nb)
     {
-        if (d < 2) throw invalid_argument("Need at least 2 rows.");
-        if (n < 1) throw invalid_argument("Need at least 1 column.");
+        constexpr double eps = 1e-20;
 
-        _mean = _x.rowwise().mean();   /* O(m*n) */
+        z = x.middleRows(r, nb).cast<double>();
+        const VectorXd mean = z.rowwise().mean();
+        z.colwise() -= mean;
 
-        constexpr float eps = 1e-20f;
+        VectorXd scale = z.rowwise().squaredNorm();
+        const double min_ss = eps * (double)(z.cols() - 1);
+        for (int i = 0; i < nb; i++)
+            scale(i) = (scale(i) <= min_ss) ? 0.0 : 1.0 / sqrt(scale(i)); // guard zero-variance rows
 
-        for (int i = 0; i < _d; i++) {
-            float ss = 0.0f;
-            for (int j = 0; j < _n; j++) {
-                float dd = _x(i, j) - _mean(i);
-                ss += dd * dd;
-            }
-            float var = ss / (float)(_n - 1);
-            if (var > eps) {
-                _inv_std(i) = 1.0f / std::sqrt(var);
-                _degenerate[i] = false;
-            }
-            else {
-                _inv_std(i) = 0.0f;
-                _degenerate[i] = true;      /* guard zero-variance rows */
-            }
-        }
+        z = scale.asDiagonal() * z;
     }
 
-    void ColumnCorrelationOp::perform_op(const Scalar* xin, Scalar* yout) const
+    int cormat_eigenvalues(const float* x, int d, int n, int k, float* eigs)
     {
-        Map<const VectorXf> v(xin, _d);
+        if (x == nullptr || eigs == nullptr || d < 1 || n < 2 || k < 1)
+            return WCORE_INVALID_ARGUMENT;
 
-        VectorXf w = v.cwiseProduct(_inv_std);          /* D^{-1/2} v, d-vector */
-        VectorXf Xtw = _x.transpose() * w;              /* O(dN) GEMV, N-vector */
-        float mean_dot_w = _mean.dot(w);
-        VectorXf u = Xtw.array() - mean_dot_w;          /* Xc^T * w */
+        const Map<const MatrixXf> xm(x, d, n);
 
-        VectorXf Xu = _x * u;                           /* O(dN) GEMV, d-vector */
-        float sum_u = u.sum();
-        VectorXf z = Xu - _mean * sum_u;                /* Xc * u */
+        // Z * Z' (d x d) and Z' * Z (n x n) have the same non-zero eigenvalues, use the smaller one.
+        const int m = min(d, n);
+        MatrixXd g = MatrixXd::Zero(m, m);
+        MatrixXd z;
 
-        float inv_N1 = 1.0f / (float)(_n - 1);
-        for (int i = 0; i < _d; i++) {
-            yout[i] = _degenerate[i] ? xin[i]
-                : z(i) * _inv_std(i) * inv_N1;
+        if (d <= n) {
+            load_standardized_rows(z, xm, 0, d);
+            g.selfadjointView<Lower>().rankUpdate(z);
+        } else {
+            constexpr int B = 2048;
+            for (int r = 0; r < d; r += B) {
+                load_standardized_rows(z, xm, r, min(B, d - r));
+                g.selfadjointView<Lower>().rankUpdate(z.transpose());
+            }
         }
+
+        if (!g.allFinite())
+            return WCORE_INVALID_DATA;
+
+        const SelfAdjointEigenSolver<MatrixXd> es(g, EigenvaluesOnly);
+        if (es.info() != Success)
+            return WCORE_NONCONVERGENCE;
+
+        const int num = min(k, min(d, n - 1)); // centering takes away one rank
+        for (int i = 0; i < num; i++)
+            eigs[i] = (float)max(es.eigenvalues()(m - 1 - i), 0.0);
+
+        fill(eigs + num, eigs + k, 0.0f);
+
+        return num;
     }
 };

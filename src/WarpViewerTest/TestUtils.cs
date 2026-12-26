@@ -534,7 +534,7 @@ namespace Warp9.Test
             int stopAtIndex = (stopAt == -1) ? expected.Length : stopAt;
 
             List<int> errIdx = new List<int>();
-            for (int i = 0; i < stopAt; i++)
+            for (int i = 0; i < stopAtIndex; i++)
             {
                 if (MathF.Abs(expected[i]) < eps)
                 {
