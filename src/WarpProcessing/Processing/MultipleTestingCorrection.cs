@@ -34,16 +34,19 @@ namespace Warp9.Processing
             pvals.CopyTo(sorted.AsSpan());
             Array.Sort(sorted);
 
+            // Step down from the smallest p-value. At zero-based rank i, there are n-i hypotheses
+            // left to test. The first one that is not rejected stops the procedure and it is retained
+            // along with everything that follows.
             for (int i = 0; i < n; i++)
             {
-                if (sorted[i] > alpha / (i + 1))
+                if ((double)sorted[i] * (n - i) > alpha)
                 {
                     ApplyThreshold(pvals, sorted[i], 0, 1);
                     return sorted[i];
                 }
             }
 
-            ApplyThreshold(pvals, alpha, 0, 1); // set all to not rejected
+            pvals.Clear(); // all hypotheses are rejected
             return alpha;
         }
 
