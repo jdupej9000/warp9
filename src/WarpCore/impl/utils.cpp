@@ -4,7 +4,6 @@
 #include <cfloat>
 #include <algorithm>
 #include <cstdint>
-#include <intrin.h>
 #include <stdio.h>
 #include "../config.h"
 #include <Eigen/Core>
@@ -46,6 +45,18 @@ namespace warpcore::impl
 		return sum;
 	}
 
+	void set_denormals_to_zero(void)
+	{
+#if defined(WCORE_X64)
+		_MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
+		_MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+#elif defined(WCORE_ARM64)
+		unsigned int control;
+		_controlfp_s(&control, _DN_FLUSH, _MCW_DN);
+#endif
+	}
+
+#if defined(WCORE_AVX2)
 	int WCORE_VECCALL reduce_idxmin(const __m256 d, const __m256i idx, float& bestDist, int& bestIdx)
 	{
 		float newBestDist = reduce_min(d);
@@ -62,7 +73,8 @@ namespace warpcore::impl
 
 		return 0;
 	}
-		
+#endif
+
 	/*bool solve_ls_chol(float* b, const float* a, const float* y, int nrow, int ncol, int nrhs, bool yrowmajor)
 	{
 		assert(y != nullptr);

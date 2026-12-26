@@ -8,7 +8,7 @@ This is a toolkit primarily intended for dense geometric morphometry.
 
 The toolkit can be broken down to these parts:
 - **WarpCore** is a native library that concentrates all the performance-intensive code. 
-It is always built as two DLLs, `WarpCore-avx2.dll` and `WarpCore-avx512.dll`. WarpProcessing loads the AVX-512 one if the CPU supports it, and the AVX2 one otherwise.
+It is always built as two DLLs, `WarpCore-avx2.dll` and `WarpCore-avx512.dll`. WarpProcessing loads the AVX-512 one if the CPU supports it, and the AVX2 one otherwise. For ARM64, there is a single `WarpCore-arm64.dll`.
 Its features include registration algorithms, spatial searching structures, data conversion etc.
 - **WarpViewer** is a .NET library that provides 3D rendering capabilities over Direct3D 11, as well as data structures for holding meshes and similar data.
 - **WarpProcessing** has native imports from WarpCore and uses them to perform mesh processing, DCA, Procrustes transform etc.
@@ -24,7 +24,12 @@ Ensure you have the following dependencies installed:
 Use the script `tools\Install-Deps.ps1` to download and install Eigen and Spectra. You should see them appear in the `thirdparty` directory.
 
 **2. Build warp9**<br>
-Open `Warp9.slnx` in Visual Studio and build it. Note that currently, only the x64 target is supported.
+Open `Warp9.slnx` in Visual Studio and build it for the x64 platform.
+
+The ARM64 platform builds WarpCore, the .NET libraries, Warp9Cli and the tests into `bin\ARM64`. It targets Armv8.2 with RCpc.
+The Warp9 application is not part of it, because `TqkLibrary.Wpf.Interop.DirectX` has no native ARM64 library.
+You need the *MSVC Build Tools for ARM64/ARM64EC* component of Visual Studio.
+To have GPU acceleration, install the cross-compilation components of the CUDA Toolkit too. WarpCore is built without CUDA if they are missing.
 
 **3. Run unit tests (optional)**<br>
 Use Visual Studio's Test explorer to find and execute unit tests. 

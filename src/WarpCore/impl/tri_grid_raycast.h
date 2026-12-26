@@ -12,7 +12,7 @@ namespace warpcore::impl
     template<typename TCtx>
     __declspec(noalias) bool WCORE_VECCALL traverse_3ddda(p3f p0, p3f p1, p3i dim, TCtx ctx, bool (*fun)(p3i pt, TCtx ctx))
     {
-        p3i dimm1 = _mm_sub_epi32(dim, p3i_set(1));
+        p3i dimm1 = p3i_sub(dim, p3i_set(1));
         p3f d = p3f_sub(p1, p0);
         p3f dzero = p3f_mask_is_almost_zero(d);
         p3i step = p3f_isign(d);
@@ -23,22 +23,23 @@ namespace warpcore::impl
 
         p3f frac0 = p3f_sub(p0, p3f_floor(p0));
         p3f frac1 = p3f_add(p3f_sub(p3f_set(1.0f), p0), p3f_floor(p0));
-        p3f tmax = p3f_switch(frac1, frac0, _mm_castsi128_ps(step)); // step == -1 => frac0, else => frac0
+        p3f tmax = p3f_switch(frac1, frac0, p3i_as_p3f(step)); // step == -1 => frac0, else => frac0
         tmax = p3f_mul(tmax, delta);
 
         p3i cur = p3f_to_p3i(p0);
-        if (!fun(p3i_clamp(cur, _mm_setzero_si128(), dimm1), ctx))
+        if (!fun(p3i_clamp(cur, p3i_zero(), dimm1), ctx))
             return true;
 
         for (;;) {
             p3f min_mask = p3f_min_mask_full(tmax);
-            if (p3i_is_zero(_mm_castps_si128(min_mask)))
+            p3i min_maski = p3f_as_p3i(min_mask);
+            if (p3i_is_zero(min_maski))
                 break;
 
-            cur = p3i_add(cur, _mm_and_si128(step, _mm_castps_si128(min_mask)));
-            tmax = p3f_add(tmax, _mm_and_ps(delta, min_mask));
+            cur = p3i_add(cur, p3i_and(step, min_maski));
+            tmax = p3f_add(tmax, p3f_and(delta, min_mask));
 
-            if (!p3i_in_aabb(cur, _mm_setzero_si128(), dim))
+            if (!p3i_in_aabb(cur, p3i_zero(), dim))
                 break;
 
             if (!fun(cur, ctx))
@@ -86,11 +87,11 @@ namespace warpcore::impl
             p3i_set(grid->ncell),
             ctx,
             [](p3i c, raycast_ctx& ctx) __declspec(noalias) -> bool {
-                alignas(16) int ci[4];
-                _mm_store_si128((__m128i*)ci, c);             
+                int ci[3];
+                p3i_store(ci, c);
                 const trigrid_cell* cell = get_trigrid_cell(ctx.g, ci[0], ci[1], ci[2]);
                                 
-                _mm_prefetch((const char*)cell->vert, _MM_HINT_T0);
+                prefetch(cell->vert);
 
                 int ne = cell->n;
                 if (ne == 0)

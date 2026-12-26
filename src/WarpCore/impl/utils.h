@@ -3,9 +3,16 @@
 #include "../config.h"
 #include <cstddef>
 #include <float.h>
-#include <immintrin.h>
 #include <algorithm>
+#include <bit>
+#include <cstdint>
 #include <memory.h>
+
+#if defined(WCORE_X64)
+#include <immintrin.h>
+#elif defined(WCORE_ARM64)
+#include <intrin.h>
+#endif
 
 // Equals to for(i=0, i < m; i++) if(allowed(i)) { fun; }
 #define FOR_MASKED(i,m,allow,nallow,neg_allow,fun) { \
@@ -25,7 +32,7 @@
                 fun \
             } \
         } \
-        nallow += _mm_popcnt_u32(__mask); \
+        nallow += std::popcount((uint32_t)__mask); \
     } }
 
 namespace warpcore::impl
@@ -36,8 +43,23 @@ namespace warpcore::impl
 	bool is_power_of_two(size_t x);
     float cumsum(const float* x, int n, float* sums);
 
+    // Have the calling thread treat denormals as zeros, both in inputs and results.
+    void set_denormals_to_zero(void);
+
+    // Prefetch the cache line with p to all cache levels.
+    inline void prefetch(const void* p)
+    {
+#if defined(WCORE_X64)
+        _mm_prefetch((const char*)p, _MM_HINT_T0);
+#elif defined(WCORE_ARM64)
+        __prefetch(p);
+#endif
+    }
+
+#if defined(WCORE_AVX2)
     // Find the first lane i in d that contains min(d). Then bestDist=d[i], bestIdx=idx[i], return i.
     int WCORE_VECCALL reduce_idxmin(const __m256 d, const __m256i idx, float& bestDist, int& bestIdx);   
+#endif
  
     // Solve an overdetermined system of linear equations Ax=b when A is nrow x ncol and column-major.
     // Y is column-major or row-major (yrowmajor==true) nrow x nrhs. The resulting matrix must be ncol x nrhs. 

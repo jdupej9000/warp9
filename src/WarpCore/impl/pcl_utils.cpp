@@ -1,7 +1,6 @@
 #include "pcl_utils.h"
 #include "vec_math.h"
 #include "utils.h"
-#include <immintrin.h>
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -12,6 +11,7 @@ using namespace std;
 
 namespace warpcore::impl
 {
+#if defined(WCORE_AVX2)
     void pcl_center(const float* x, int d, int m, float* c)
     {
         WCORE_ASSERT(d <= 4);
@@ -235,6 +235,137 @@ namespace warpcore::impl
 
         return num_included;
     }
+#else
+    void pcl_center(const float* x, int d, int m, float* c)
+    {
+        pcl_center(x, nullptr, d, m, c);
+    }
+
+    void pcl_center(const float* x, const void* allow, int d, int m, float* c)
+    {
+        WCORE_ASSERT(d <= 4);
+
+        double sum[4] = { 0, 0, 0, 0 };
+        int nallow = 0;
+        FOR_MASKED(i, m, allow, nallow, false, {
+            for (int j = 0; j < d; j++)
+                sum[j] += x[d * i + j];
+            });
+
+        if (allow == nullptr)
+            nallow = m;
+
+        for (int j = 0; j < d; j++)
+            c[j] = (float)(sum[j] / nallow);
+    }
+
+    float pcl_cs(const float* x, int d, int m, const float* offs)
+    {
+        return pcl_cs(x, nullptr, d, m, offs);
+    }
+
+    float pcl_cs(const float* x, const void* allow, int d, int m, const float* offs)
+    {
+        double ssq = 0;
+        int num_allowed = 0;
+        FOR_MASKED(i, m, allow, num_allowed, false, {
+            for (int j = 0; j < d; j++) {
+                const float r = x[d * i + j] - offs[j];
+                ssq += r * r;
+            }
+            });
+
+        if (allow == nullptr)
+            num_allowed = m;
+
+        return (float)sqrt(ssq / num_allowed);
+    }
+
+    void pcl_transform(const float* x, int d, int m, bool add, float sc, const float* offs, float* y)
+    {
+        WCORE_ASSERT(d == 3);
+
+        for (int i = 0; i < m; i++) {
+            for (int j = 0; j < 3; j++) {
+                const float yy = add ? y[3 * i + j] : 0.0f;
+                y[3 * i + j] = (x[3 * i + j] - offs[j]) * sc + yy;
+            }
+        }
+    }
+
+    void pcl_transform(const float* x, int d, int m, bool add, float sc, const float* offs, const float* rot, float* y)
+    {
+        WCORE_ASSERT(d == 3);
+
+        for (int i = 0; i < m; i++) {
+            const float x0 = x[3 * i] - offs[0];
+            const float x1 = x[3 * i + 1] - offs[1];
+            const float x2 = x[3 * i + 2] - offs[2];
+
+            for (int j = 0; j < 3; j++) {
+                const float yy = add ? y[3 * i + j] : 0.0f;
+                y[3 * i + j] = (x0 * rot[j] + x1 * rot[3 + j] + x2 * rot[6 + j]) * sc + yy;
+            }
+        }
+    }
+
+    float pcl_rmse(const float* x, const float* y, int d, int m)
+    {
+        double sse = 0;
+        for (int i = 0; i < d * m; i++) {
+            const float r = x[i] - y[i];
+            sse += r * r;
+        }
+
+        return (float)sqrt(sse / m);
+    }
+
+    float pcl_rmse(const float* x, const float* y, int d, int m, const void* allow, bool neg_allow)
+    {
+        double sse = 0;
+        int num_included = 0;
+
+        FOR_MASKED(i, m, allow, num_included, neg_allow, {
+            for (int j = 0; j < 3; j++) {
+                const float r = x[3 * i + j] - y[3 * i + j];
+                sse += r * r;
+            }
+            });
+
+        return (float)sqrt(sse / d / num_included);
+    }
+
+    void pcl_aabb(const float* x, int d, int m, float* x0, float* x1)
+    {
+        if (m < 1)
+            return;
+
+        pcl_aabb(x, d, m, x0, x1, nullptr, false);
+    }
+
+    int pcl_aabb(const float* x, int d, int m, float* x0, float* x1, const void* allow, bool neg_allow)
+    {
+        WCORE_ASSERT(d <= 4);
+
+        if (m < 1)
+            return 0;
+
+        for (int j = 0; j < d; j++) {
+            x0[j] = FLT_MAX;
+            x1[j] = -FLT_MAX;
+        }
+
+        int num_included = 0;
+        FOR_MASKED(i, m, allow, num_included, neg_allow, {
+            for (int j = 0; j < d; j++) {
+                x0[j] = min(x0[j], x[d * i + j]);
+                x1[j] = max(x1[j], x[d * i + j]);
+            }
+            });
+
+        return num_included;
+    }
+#endif
 
     // Goes through the allowed vertices in x. For each cell (in grid_dim^3), finds the first vertex
     // that is contained in that cell and marks the index in indices.

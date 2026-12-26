@@ -10,6 +10,10 @@
             Encoding="ASCII" />
     </Target>
 
+    <Target Name="WarnNoCuda" BeforeTargets="PrepareForBuild" Condition="'$(WarpCoreCuda)'!='true'">
+        <Warning Text="WarpCore is being built without CUDA, because the CUDA Toolkit has no libraries for $(Platform). CPD will not run on a GPU." />
+    </Target>
+
     <!--
         A project can link only one DLL per build, so the AVX2 build runs this project once more
         to make WarpCore-avx512.dll. This happens before the AVX2 DLL is built. If the AVX-512 build

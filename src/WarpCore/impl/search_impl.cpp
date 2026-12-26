@@ -1,10 +1,11 @@
 #include "search_impl.h"
 #include "utils.h"
 #include "vec_math.h"
-#include <immintrin.h>
+#include <cmath>
 
 namespace warpcore::impl
 {
+#if defined(WCORE_AVX2)
     // Vert is assumed to be in an AoSoA order {x0,y0,z0,x1,y1,z1,x2,y2,z2}, where each element contains
     // one register worth of coordinates. A register is currently 8 floats. The last such block may be
     // partially filled, where each of the x0..z2 elements only has valid data in its lower k lanes. The
@@ -259,4 +260,175 @@ namespace warpcore::impl
 
         return j;
     }
+#else
+    // These functions read the same AoSoA layout as the vectorized ones, but test one triangle at a time.
+    constexpr int VectorSize = 8;
+
+    struct vec3
+    {
+        float x, y, z;
+    };
+
+    static inline vec3 sub(const vec3& a, const vec3& b) noexcept
+    {
+        return vec3{ a.x - b.x, a.y - b.y, a.z - b.z };
+    }
+
+    static inline float dot(const vec3& a, const vec3& b) noexcept
+    {
+        return a.x * b.x + a.y * b.y + a.z * b.z;
+    }
+
+    static inline vec3 cross(const vec3& a, const vec3& b) noexcept
+    {
+        return vec3{ a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x };
+    }
+
+    static inline vec3 to_vec3(p3f a) noexcept
+    {
+        return vec3{ p3f_get<0>(a), p3f_get<1>(a), p3f_get<2>(a) };
+    }
+
+    // Extract the k-th vertex of the i-th triangle.
+    static inline vec3 get_vertex(const float* vert, int i, int k) noexcept
+    {
+        const float* v = vert + 9 * (i & ~(VectorSize - 1)) + (i & (VectorSize - 1)) + 3 * VectorSize * k;
+        return vec3{ v[0], v[VectorSize], v[2 * VectorSize] };
+    }
+
+    int _raytri(p3f orig, p3f dir, const float* vert, int n, float& bestu, float& bestv, float& bestt) noexcept
+    {
+        // Moller-Trumbore intersection algorithm
+        constexpr float EPS = 1e-30f;
+        const vec3 o = to_vec3(orig);
+        const vec3 d = to_vec3(dir);
+        int besti = -1;
+
+        for (int i = 0; i < n; i++) {
+            const vec3 a = get_vertex(vert, i, 0);
+            const vec3 e1 = sub(get_vertex(vert, i, 1), a);
+            const vec3 e2 = sub(get_vertex(vert, i, 2), a);
+
+            const vec3 p = cross(d, e2);
+            const float det = dot(e1, p);
+            if (!(fabsf(det) > EPS))
+                continue;
+
+            const float inv_det = 1.0f / det;
+            const vec3 s = sub(o, a);
+            const float u = dot(s, p) * inv_det;
+            if (!(u >= 0 && u <= 1))
+                continue;
+
+            const vec3 q = cross(s, e1);
+            const float v = dot(d, q) * inv_det;
+            if (!(v >= 0 && u + v <= 1))
+                continue;
+
+            const float t = dot(e2, q) * inv_det;
+            if (t >= 0 && t < bestt) {
+                bestt = t;
+                bestu = u;
+                bestv = v;
+                besti = i;
+            }
+        }
+
+        return besti;
+    }
+
+    // Find the barycentric coordinates u, v of the point in triangle abc that is the closest to p.
+    // https://github.com/RenderKit/embree/blob/master/tutorials/common/math/closest_point.h
+    static void closest_point(const vec3& p, const vec3& a, const vec3& b, const vec3& c, float& u, float& v) noexcept
+    {
+        const vec3 ab = sub(b, a);
+        const vec3 ac = sub(c, a);
+        u = 0;
+        v = 0;
+
+        const vec3 ap = sub(p, a);
+        const float d1 = dot(ab, ap);
+        const float d2 = dot(ac, ap);
+        if (d1 <= 0 && d2 <= 0)
+            return;
+
+        const vec3 bp = sub(p, b);
+        const float d3 = dot(ab, bp);
+        const float d4 = dot(ac, bp);
+        if (d3 >= 0 && d4 <= d3) {
+            u = 1;
+            return;
+        }
+
+        const vec3 cp = sub(p, c);
+        const float d5 = dot(ab, cp);
+        const float d6 = dot(ac, cp);
+        if (d6 >= 0 && d5 <= d6) {
+            v = 1;
+            return;
+        }
+
+        const float vc = d1 * d4 - d3 * d2;
+        if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+            u = d1 / (d1 - d3);
+            return;
+        }
+
+        const float vb = d5 * d2 - d1 * d6;
+        if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+            v = d2 / (d2 - d6);
+            return;
+        }
+
+        const float va = d3 * d6 - d5 * d4;
+        if (va <= 0 && d4 >= d3 && d5 >= d6) {
+            v = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+            u = 1.0f - v;
+            return;
+        }
+
+        const float denom = 1.0f / (va + vb + vc);
+        u = vb * denom;
+        v = vc * denom;
+    }
+
+    int _pttri(p3f orig, const float* vert, int n, p3f& retBary, p3f& retPt, float& retDist)
+    {
+        if (n == 0) return -1;
+
+        const vec3 p = to_vec3(orig);
+        float dist_best = 1e20f, u_best = 0, v_best = 0;
+        vec3 pt_best = get_vertex(vert, 0, 0);
+        int i_best = 0;
+
+        for (int i = 0; i < n; i++) {
+            const vec3 a = get_vertex(vert, i, 0);
+            const vec3 b = get_vertex(vert, i, 1);
+            const vec3 c = get_vertex(vert, i, 2);
+
+            float u, v;
+            closest_point(p, a, b, c, u, v);
+
+            // convert from barycentric to cartesian
+            const vec3 ab = sub(b, a);
+            const vec3 ac = sub(c, a);
+            const vec3 pt{ a.x + u * ab.x + v * ac.x, a.y + u * ab.y + v * ac.y, a.z + u * ab.z + v * ac.z };
+
+            const vec3 r = sub(pt, p);
+            const float dist = dot(r, r);
+            if (dist < dist_best) {
+                dist_best = dist;
+                u_best = u;
+                v_best = v;
+                pt_best = pt;
+                i_best = i;
+            }
+        }
+
+        retDist = dist_best;
+        retBary = p3f_set(u_best, v_best, 0);
+        retPt = p3f_set(pt_best.x, pt_best.y, pt_best.z);
+        return i_best;
+    }
+#endif
 };

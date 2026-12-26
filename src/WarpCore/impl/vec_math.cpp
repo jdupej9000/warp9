@@ -4,15 +4,11 @@
 #include <math.h>
 
 #include <algorithm>
+#include <bit>
 
 namespace warpcore::impl
 {
-    void atdba_scalar(const float* a, int n, int m, const float* b, float alpha, float* y);
-    void atdba_avx2(const float* a, int n, int m, const float* b, float alpha, float* y);
-#if defined(WCORE_AVX512)
-    void atdba_avx512(const float* a, int n, int m, const float* b, float alpha, float* y);
-#endif
-
+#if defined(WCORE_AVX2)
     __m256 _mm256_abs_ps(__m256 x)
     {
         return _mm256_andnot_ps(_mm256_set1_ps(-0.0f), x);
@@ -23,11 +19,13 @@ namespace warpcore::impl
         __m256 t = _mm256_sub_ps(x, x); // turns +/- Inf into NaN
         return _mm256_blendv_ps(replacement, x, _mm256_cmp_ps(t, t, _CMP_EQ_OQ)); // NaN != NaN
     }
+#endif
 
     float WCORE_VECCALL expf_fast(float xx)
     {
         //return expf(xx);
 
+#if defined(WCORE_AVX2)
         __m128 x = _mm_set_ss(xx);
 
         // adapted from http://software-lisc.fbk.eu/avx_mathfun/avx_mathfun.h
@@ -52,8 +50,18 @@ namespace warpcore::impl
         j = _mm_slli_epi32(i, 23);          /* i << 23 */
         r = _mm_castsi128_ps(_mm_add_epi32(j, _mm_castps_si128(p))); /* r = p * 2^i*/
         return _mm_cvtss_f32(r);
+#else
+        // The same algorithm as in the vectorized versions.
+        const float t = std::max(xx, -80.0f) * 1.442695041f; /* t = log2(e) * x */
+        const float r = (t + 12582912.0f) - 12582912.0f; /* r = rint (t) */
+        const float f = t - r;
+        const float p = (0.238428936f * f + 0.703448006f) * f + 1.000443142f; /* p ~= exp2(f) */
+
+        return std::bit_cast<float>(std::bit_cast<int32_t>(p) + (int32_t)r * (1 << 23)); /* p * 2^i */
+#endif
     }
 
+#if defined(WCORE_AVX2)
     __m256 WCORE_VECCALL expf_fast(__m256 x)
     {
         // adapted from http://software-lisc.fbk.eu/avx_mathfun/avx_mathfun.h
@@ -152,9 +160,11 @@ namespace warpcore::impl
         reduce = _mm_hadd_epi32(reduce, reduce);
         return _mm_cvtsi128_si32(reduce);
     }
+#endif
 
     float reduce_add(const float* x, int n)
     {
+#if defined(WCORE_AVX2)
         __m256 sum = _mm256_setzero_ps();
 
         int n8 = round_down(n, 8);
@@ -166,10 +176,14 @@ namespace warpcore::impl
             ret += x[i];
 
         return reduce_add(sum) + ret;
+#else
+        return (float)reduce_add2(x, n);
+#endif
     }
 
     double reduce_add2(const float* x, int n)
     {
+#if defined(WCORE_AVX2)
         __m256d sum = _mm256_setzero_pd();
 
         int n8 = round_down(n, 8);
@@ -185,10 +199,18 @@ namespace warpcore::impl
             ret += x[i];
 
         return reduce_add(sum) + ret;
+#else
+        double ret = 0;
+        for (int i = 0; i < n; i++)
+            ret += x[i];
+
+        return ret;
+#endif
     }
 
     int reduce_add_i32(const int* x, int n)
     {
+#if defined(WCORE_AVX2)
         __m256i sum = _mm256_setzero_si256();
 
         int n8 = round_down(n, 8);
@@ -200,6 +222,13 @@ namespace warpcore::impl
             ret += x[i];
 
         return reduce_add_i32(sum) + ret;
+#else
+        int ret = 0;
+        for (int i = 0; i < n; i++)
+            ret += x[i];
+
+        return ret;
+#endif
     }
 
     int reduce_roundup_add_i32(const int* x, int n, int r)
@@ -220,14 +249,15 @@ namespace warpcore::impl
         int i = 0;
         int64_t sum = 0;
         for (; i < nb; i += 8)
-            sum += _mm_popcnt_u64(*(xx++));
+            sum += std::popcount(*(xx++));
 
         for (; i < nb; i++)
-            sum += _mm_popcnt_u32(*(((const uint8_t*)x) + i));
+            sum += std::popcount(*(((const uint8_t*)x) + i));
 
         return sum;
     }
 
+#if defined(WCORE_AVX2)
     float WCORE_VECCALL reduce_min(__m256 v)
     {
         __m128 reduce = _mm_min_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
@@ -348,9 +378,11 @@ namespace warpcore::impl
         __m256 minsel = _mm256_cmp_ps(v, _mm256_broadcastss_ps(reduce), _CMP_EQ_OQ);        
         return _tzcnt_u32(_mm256_movemask_ps(minsel));
     }
+#endif
 
     void reduce_minmax(const float* x, int n, float* xmin, float* xmax)
     {
+#if defined(WCORE_AVX2)
         __m256 xmin8 = _mm256_set1_ps(*xmin);
         __m256 xmax8 = _mm256_set1_ps(*xmax);
 
@@ -370,17 +402,25 @@ namespace warpcore::impl
 
         *xmin = xmin1;
         *xmax = xmax1;
+#else
+        for (int i = 0; i < n; i++) {
+            *xmin = std::min(x[i], *xmin);
+            *xmax = std::max(x[i], *xmax);
+        }
+#endif
     }
 
+#if defined(WCORE_AVX2)
     __m256i WCORE_VECCALL clamp(__m256i x, __m256i x0, __m256i x1)
     {
         return _mm256_max_epi32(x0, _mm256_min_epi32(x1, x));
     }
+#endif
 
     float tratdba(const float* a, int n, int m, const float* b)
     {
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+#if defined(WCORE_AVX2)
+        set_denormals_to_zero();
 
         // trace(A' * diag(B) * A)
 
@@ -419,12 +459,15 @@ namespace warpcore::impl
         }
 
         return reduce_add(ret8) + ret;
+#else
+        return (float)tratdba2(a, n, m, b);
+#endif
     }
 
     double tratdba2(const float* a, int n, int m, const float* b)
     {
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+#if defined(WCORE_AVX2)
+        set_denormals_to_zero();
 
         // trace(A' * diag(B) * A)
 
@@ -465,16 +508,39 @@ namespace warpcore::impl
         }
 
         return reduce_add(ret4) + ret;
+#else
+        set_denormals_to_zero();
+
+        // trace(A' * diag(B) * A)
+
+        double ret = 0;
+        for (int i = 0; i < m; i++) {
+            const float* ai = a + i * n;
+
+            for (int j = 0; j < n; j++) {
+                const double aj = ai[j];
+                ret += aj * aj * b[j];
+            }
+        }
+
+        return ret;
+#endif
     }
 
     void wsumc(const float** cols, const float* center, const float* weights, int n, int m, float* res)
     {
+#if defined(WCORE_AVX2)
         constexpr int BlockSize = 8;
-        int mb = round_down(m, BlockSize);
+        const int mb = round_down(m, BlockSize);
+#else
+        const int mb = 0;
+#endif
         memset(res, 0, sizeof(float) * m);
 
         for (int i = 0; i < n; i++) {
             const float* coli = cols[i];
+
+#if defined(WCORE_AVX2)
             __m256 w = _mm256_broadcast_ss(weights + i);
 
             for (int j = 0; j < mb; j += BlockSize) {
@@ -482,6 +548,7 @@ namespace warpcore::impl
                 __m256 wt = _mm256_fmadd_ps(t, w, _mm256_loadu_ps(res + j));
                 _mm256_storeu_ps(res + j, wt);
             }
+#endif
 
             float ws = weights[i];
             for (int j = mb; j < m; j++)
@@ -491,6 +558,7 @@ namespace warpcore::impl
 
     float dot(const float* x, const float* y, int n)
     {
+#if defined(WCORE_AVX2)
         const int BlockSize = 8;
         const int nb = round_down(n, BlockSize);
 
@@ -505,10 +573,14 @@ namespace warpcore::impl
         }
 
         return reduce_add(sumb) + sum;
+#else
+        return (float)dot2(x, y, n);
+#endif
     }
 
     double dot2(const float* x, const float* y, int n)
     {
+#if defined(WCORE_AVX2)
         const int BlockSize = 8;
         const int nb = round_down(n, BlockSize);
 
@@ -527,10 +599,18 @@ namespace warpcore::impl
         }
 
         return reduce_add(sumb) + sum;
+#else
+        double sum = 0;
+        for (int i = 0; i < n; i++)
+            sum += (double)x[i] * y[i];
+
+        return sum;
+#endif
     }
 
     void scale(float* x, float f, int n)
     {
+#if defined(WCORE_AVX2)
         const int BlockSize = 8;
         const int nb = round_down(n, BlockSize);
         const __m256 fb = _mm256_set1_ps(f);
@@ -539,6 +619,9 @@ namespace warpcore::impl
             __m256 xf = _mm256_mul_ps(_mm256_loadu_ps(x + i), fb);
             _mm256_storeu_ps(x + i, xf);
         }
+#else
+        const int nb = 0;
+#endif
 
         for (int i = nb; i < n; i++)
             x[i] *= f;
@@ -546,6 +629,7 @@ namespace warpcore::impl
 
     void add(float* x, float f, int n)
     {
+#if defined(WCORE_AVX2)
         const int BlockSize = 8;
         const int nb = round_down(n, BlockSize);
         const __m256 fb = _mm256_set1_ps(f);
@@ -554,6 +638,9 @@ namespace warpcore::impl
             __m256 xf = _mm256_add_ps(_mm256_loadu_ps(x + i), fb);
             _mm256_storeu_ps(x + i, xf);
         }
+#else
+        const int nb = 0;
+#endif
 
         for (int i = nb; i < n; i++)
             x[i] += f;
@@ -582,6 +669,7 @@ namespace warpcore::impl
 
     void replace_nan(float* x, size_t len, float repl)
     {
+#if defined(WCORE_AVX2)
         constexpr int BLK_SIZE = 8;
 
         __m256 repl8 = _mm256_set1_ps(repl);
@@ -594,6 +682,9 @@ namespace warpcore::impl
             xi = _mm256_blendv_ps(repl8, xi, mask);
             _mm256_storeu_ps(x + i, xi);
         }
+#else
+        const int nb = 0;
+#endif
     
         for (size_t i = nb; i < len; i++) {
             if (!std::_Is_finite(x[i]) || isnan(x[i]))

@@ -47,8 +47,12 @@ void action(void); // this is the way
 Feel free to include blank lines whenever it is useful for readability.
 
 ### Performance
-AVX2+FMA3 is the minimum required ISA. All code written for AVX512 or CUDA must have an AVX2 or unoptimized path.
+AVX2+FMA3 is the minimum required ISA on x64, Armv8.2 with RCpc is the minimum on ARM64. All code written for AVX512 or CUDA must have an AVX2 or unoptimized path.
 AVX512 code must be gated by `#if defined(WCORE_AVX512)`, which is set only when compiling `WarpCore-avx512.dll`.
+
+AVX2 code must be gated by `#if defined(WCORE_AVX2)` and have an alternative in scalar C++, which is what ARM64 uses.
+Only the functions in `p3f.h` are vectorized for both platforms, so use those where they fit.
+Do not include `immintrin.h` or use its functions outside of code that is gated by `WCORE_AVX2` or `WCORE_X64`.
 
 Avoid exceptions in performance-intensive code.
 

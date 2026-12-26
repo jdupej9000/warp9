@@ -1,14 +1,21 @@
 #pragma once
 
 #include "../config.h"
+#include <cstddef>
+#include <cstdint>
+
+#if defined(WCORE_AVX2)
 #include <immintrin.h>
 #include <intrin.h>
+#endif
 
 namespace warpcore::impl
 {
+    float WCORE_VECCALL expf_fast(float x);
+
+#if defined(WCORE_AVX2)
     __m256 _mm256_abs_ps(__m256 x);
 
-    float WCORE_VECCALL expf_fast(float x);
     __m256 WCORE_VECCALL expf_fast(__m256 x);
     __m256 WCORE_VECCALL expf_schraudolph(__m256 x);
     
@@ -50,6 +57,18 @@ namespace warpcore::impl
     // the lowest index is returned.
     int WCORE_VECCALL find_min_index(__m256 v);
 
+    // Clamp packed integers vertically.
+    __m256i WCORE_VECCALL clamp(__m256i x, __m256i x0, __m256i x1);
+
+    // Create a mask vector where 0xffffffff marks positive lanes of x and 0x0 the remaining ones.
+    __m256 WCORE_VECCALL mask_positive(__m256 x) noexcept;
+
+    // Create a mask vector where 0xffffffff marks negative lanes of x and 0x0 the remaining ones.
+    __m256 WCORE_VECCALL mask_negative(__m256 x) noexcept;
+
+    #define ASSERT_NORMAL(x) { if(is_corrupted(x)) __debugbreak(); }
+#endif
+
     // Update minima and maxima (at xmin, xmax) by values in x.
     void reduce_minmax(const float* x, int n, float* xmin, float* xmax);
 
@@ -64,9 +83,6 @@ namespace warpcore::impl
     // be internally rounded up to the closest byte.
     int64_t reduce_add_i1(const void* x, int n);
 
-    // Clamp packed integers vertically.
-    __m256i WCORE_VECCALL clamp(__m256i x, __m256i x0, __m256i x1);
-      
     // trace(A^T * diag(b) * A)
     float tratdba(const float* a, int n, int m, const float* b);
     double tratdba2(const float* a, int n, int m, const float* b);
@@ -80,12 +96,6 @@ namespace warpcore::impl
     // Compute dot product of vectors at x and y of length n but use a double
     // precision accumulator.
     double dot2(const float* x, const float* y, int n);
-
-    // Create a mask vector where 0xffffffff marks positive lanes of x and 0x0 the remaining ones.
-    __m256 WCORE_VECCALL mask_positive(__m256 x) noexcept;
-
-    // Create a mask vector where 0xffffffff marks negative lanes of x and 0x0 the remaining ones.
-    __m256 WCORE_VECCALL mask_negative(__m256 x) noexcept;
 
     // Multiply elements at x by f in-place.
     void scale(float* x, float f, int n);
@@ -102,6 +112,4 @@ namespace warpcore::impl
 
     // Replace all non-normal elements of x with repl.
     void replace_nan(float* x, size_t len, float repl);
-
-    #define ASSERT_NORMAL(x) { if(is_corrupted(x)) __debugbreak(); }
 };
