@@ -256,6 +256,16 @@ namespace Warp9.Viewer
             return desc;
         }
      
+        private static float GetNumEffectiveTests(float[] rawDists, int numVertices, int numSamples)
+        {
+            // Galwey's estimate needs all non-zero eigenvalues, a truncated set would cap the result.
+            float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, numVertices, numSamples, numSamples - 1);
+            double numTests = MathUtils.GalweyEffectiveTests(eigs, eigs.Length);
+
+            // If there is no estimate, treat all tests as independent.
+            return numTests > 0 ? (float)numTests : numVertices;
+        }
+
         protected override void UpdateMappedField(bool recalcField)
         {
             if (dataA is null || dataB is null || !dataA.IsValid || !dataB.IsValid || dataA.MeanMesh is null)
@@ -325,10 +335,8 @@ namespace Warp9.Viewer
 
                             if (McCorrectionIndex == 5)
                             {
-                                // TODO: the following line is incorrect, data must come from a different algorithm
-                                float[] rawDists = HomoMeshDiff.SignedSurfaceDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
-                                float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, dataB.MeanMesh.VertexCount, dataA.Samples.Length, 20);
-                                numEffectiveTests = (float)MathUtils.GalweyEffectiveTests(eigs, dataA.Samples.Length);
+                                float[] rawDists = HomoMeshDiff.SignedVertexDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
+                                numEffectiveTests = GetNumEffectiveTests(rawDists, nv, dataA.Samples.Length);
                             }
                         }
                         break;
@@ -340,8 +348,7 @@ namespace Warp9.Viewer
                             if (McCorrectionIndex == 5)
                             {
                                 float[] rawDists = HomoMeshDiff.SignedSurfaceDistanceFullMatrix(dataB.MeanMesh, dataA.Samples);
-                                float[] eigs = Eigs.CorMatrixEigenvalues(rawDists, dataB.MeanMesh.VertexCount, dataA.Samples.Length, 20);
-                                numEffectiveTests = (float)MathUtils.GalweyEffectiveTests(eigs, dataA.Samples.Length);
+                                numEffectiveTests = GetNumEffectiveTests(rawDists, nv, dataA.Samples.Length);
                             }
                         }
                         break;
@@ -376,7 +383,7 @@ namespace Warp9.Viewer
                             visualizationMsg.Add($"α = {alpha_adj:e3}");
                             break;
 
-                        case 5: // TODO: Galwey + Sidak
+                        case 5: // Galwey + Sidak
                             MultipleTestingCorrection.Sidak(field, 0.05f, numEffectiveTests);
                             visualizationMsg.Add($"# effective tests: {numEffectiveTests:F2}");
                             break;

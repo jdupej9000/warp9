@@ -79,7 +79,7 @@ namespace Warp9.Data
             if (col < 0 || row < 0 || col >= Columns || row >= Rows)
                 return null;
 
-            return data[row + col * Columns];
+            return data[row + col * Rows];
         }
 
         public Span<T> GetColumn(int col)

@@ -33,7 +33,7 @@ namespace Warp9.Jobs
         public string StatusText { get => LastStartedItem?.Title ?? string.Empty; }
         public IJobContext? Context { get; private set; }
         public IJobItem? LastStartedItem { get; private set; }
-        public int NumConcurrentItems => runningJobs.Count;
+        public int NumConcurrentItems { get { lock (stateLock) return runningJobs.Count; } }
         public int NumItems => jobItems.Count;
         public int NumItemsDone => itemsDone;
         public int NumItemsFailed => itemsFailed;
@@ -121,13 +121,13 @@ namespace Warp9.Jobs
 
                     itemsDone++;
                     runningJobs.Remove(itemIndex);
-                }
 
-                if (status != JobExecutionStatus.Failed &&
-                    runningJobs.Count == 0 &&
-                    nextItemIdx >= jobItems.Count)
-                {
-                    status = JobExecutionStatus.Done;
+                    if (status != JobExecutionStatus.Failed &&
+                        runningJobs.Count == 0 &&
+                        nextItemIdx >= jobItems.Count)
+                    {
+                        status = JobExecutionStatus.Done;
+                    }
                 }
 
                 return true;
@@ -147,7 +147,9 @@ namespace Warp9.Jobs
 
         public double GetTotalFineProgress()
         {
-            return runningJobs.Sum((t) => t.Value);
+            // Other workers add and remove running items while progress is being reported.
+            lock (stateLock)
+                return runningJobs.Sum((t) => t.Value);
         }
 
         public IJobContext DetachContext()

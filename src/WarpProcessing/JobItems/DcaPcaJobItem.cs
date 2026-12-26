@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography.Xml;
@@ -87,18 +86,19 @@ namespace Warp9.JobItems
             int npcs = Math.Min(50, ns - 1);
 
             int npcsall = pca.NumPcs;
-            float[] scores = ArrayPool<float>.Shared.Rent(npcsall);
             Matrix<float> scoresMat = new Matrix<float>(npcs, ns);
-            Parallel.For(0, ns, (i) =>
+
+            // TryGetScores writes all scores into the buffer, so each worker must have its own.
+            Parallel.For(0, ns, () => new float[npcsall], (i, _, scores) =>
             {
                 if (dcaCorrPcls[i] is null || !pca.TryGetScores(dcaCorrPcls[i]!, scores.AsSpan()))
                     throw new ModelException($"Cannot transform specimen {i}.");
 
                 for (int j = 0; j < npcs; j++)
                     scoresMat[i, j] = scores[j];
-            });
 
-            ArrayPool<float>.Shared.Return(scores);
+                return scores;
+            }, (_) => { });
 
             MatrixCollection mcPca = pca.ToMatrixCollection();
             mcPca[Pca.KeyScores] = scoresMat;

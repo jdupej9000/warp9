@@ -825,7 +825,121 @@ namespace Warp9.Test
             float[] eigs = Eigs.CorMatrixEigenvalues(bmpData.AsSpan(), bmpHeight, bmpWidth, 40);
             Console.WriteLine(string.Join(", ", eigs.Select((t) => t.ToString("F3"))));
 
-            TestUtils.AssertFloatSequence(expected, eigs, 1e-4f, stopAt:39); // We are lenient about the last eigenvalue
+            TestUtils.AssertFloatSequence(expected, eigs, 1e-4f);
+        }
+
+        // Makes observations of sum(groupSizes) variables. Variables in the same group are perfectly correlated,
+        // those in different groups are uncorrelated. The non-zero eigenvalues of the correlation matrix
+        // are exactly groupSizes.
+        private static float[] MakeGroupedVariables(int[] groupSizes, int numObs)
+        {
+            int dim = groupSizes.Sum();
+            float[] ret = new float[dim * numObs];
+
+            for (int j = 0; j < numObs; j++)
+            {
+                int idx = 0;
+                for (int g = 0; g < groupSizes.Length; g++)
+                {
+                    double x = Math.Cos(2 * Math.PI * (g + 1) * j / numObs);
+                    for (int i = 0; i < groupSizes[g]; i++, idx++)
+                        ret[j * dim + idx] = (float)((1 + idx % 7) * x + idx % 5); // scale and offset must not matter
+                }
+            }
+
+            return ret;
+        }
+
+        [TestMethod]
+        [DataRow(new int[] { 1000, 500, 300, 200 }, 60)] // more variables than observations
+        [DataRow(new int[] { 3000, 1500, 1 }, 9)]
+        [DataRow(new int[] { 20, 10, 6, 4 }, 300)] // fewer variables than observations
+        [DataRow(new int[] { 7 }, 3)]
+        public void CorrMatrixEigenvaluesNonSquareTest(int[] groupSizes, int numObs)
+        {
+            int dim = groupSizes.Sum();
+            float[] data = MakeGroupedVariables(groupSizes, numObs);
+            float[] eigs = Eigs.CorMatrixEigenvalues(data, dim, numObs, numObs - 1);
+            Console.WriteLine(string.Join(", ", eigs.Select((t) => t.ToString("F3"))));
+
+            Assert.AreEqual(Math.Min(dim, numObs - 1), eigs.Length);
+            for (int i = 0; i < eigs.Length; i++)
+                Assert.AreEqual(i < groupSizes.Length ? groupSizes[i] : 0, eigs[i], 1e-5f * dim);
+        }
+
+        [TestMethod]
+        public void CorrMatrixEigenvaluesConstantVariablesTest()
+        {
+            const int NumObs = 12;
+            const int NumConst = 50;
+            float[] data = MakeGroupedVariables(new int[] { 100 + NumConst }, NumObs);
+            for (int j = 0; j < NumObs; j++)
+                data.AsSpan(j * (100 + NumConst), NumConst).Fill(3.3f);
+
+            float[] eigs = Eigs.CorMatrixEigenvalues(data, 100 + NumConst, NumObs, 3);
+            Assert.AreEqual(3, eigs.Length);
+            Assert.AreEqual(100, eigs[0], 1e-3f);
+            Assert.AreEqual(0, eigs[1], 1e-3f);
+            Assert.AreEqual(0, eigs[2], 1e-3f);
+        }
+
+        [TestMethod]
+        public void CorrMatrixEigenvaluesDegenerateTest()
+        {
+            Assert.AreEqual(0, Eigs.CorMatrixEigenvalues(new float[100], 100, 1, 20).Length);
+
+            float[] twoObs = MakeGroupedVariables(new int[] { 100 }, 2);
+            float[] eigs = Eigs.CorMatrixEigenvalues(twoObs, 100, 2, 20);
+            Assert.AreEqual(1, eigs.Length);
+            Assert.AreEqual(100, eigs[0], 1e-3f);
+
+            twoObs[5] = float.NaN;
+            Assert.AreEqual(0, Eigs.CorMatrixEigenvalues(twoObs, 100, 2, 20).Length);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void GalweyEffectiveTestsTest(bool surfaceDist)
+        {
+            // Vertices of a flat mesh move along their normals in 29 equally large, mutually uncorrelated groups.
+            const int NumGroups = 29;
+            const int GroupSize = 70;
+            const int NumSamples = 60;
+            const int NumVertices = NumGroups * GroupSize;
+
+            float[] dist = MakeGroupedVariables(Enumerable.Repeat(GroupSize, NumGroups).ToArray(), NumSamples);
+
+            MeshBuilder mbMean = new MeshBuilder();
+            List<Vector3> meanPos = mbMean.GetSegmentForEditing<Vector3>(MeshSegmentSemantic.Position, false).Data;
+            List<Vector3> meanNorm = mbMean.GetSegmentForEditing<Vector3>(MeshSegmentSemantic.Normal, false).Data;
+            for (int i = 0; i < NumVertices; i++)
+            {
+                meanPos.Add(new Vector3(i % 50, i / 50, 1));
+                meanNorm.Add(Vector3.UnitZ);
+            }
+            Mesh mean = mbMean.ToMesh();
+
+            PointCloud[] samples = new PointCloud[NumSamples];
+            for (int j = 0; j < NumSamples; j++)
+            {
+                MeshBuilder mb = new MeshBuilder();
+                List<Vector3> pos = mb.GetSegmentForEditing<Vector3>(MeshSegmentSemantic.Position, false).Data;
+                for (int i = 0; i < NumVertices; i++)
+                    pos.Add(meanPos[i] + dist[j * NumVertices + i] * Vector3.UnitZ);
+                samples[j] = mb.ToPointCloud();
+            }
+
+            float[] mat = surfaceDist ?
+                HomoMeshDiff.SignedSurfaceDistanceFullMatrix(mean, samples) :
+                HomoMeshDiff.SignedVertexDistanceFullMatrix(mean, samples);
+
+            Assert.AreEqual(dist.Length, mat.Length);
+            for (int i = 0; i < dist.Length; i++)
+                Assert.AreEqual(dist[i], mat[i], 1e-5f);
+
+            float[] eigs = Eigs.CorMatrixEigenvalues(mat, NumVertices, NumSamples, NumSamples - 1);
+            Assert.AreEqual(NumGroups, MathUtils.GalweyEffectiveTests(eigs, eigs.Length), 0.05);
         }
 
         private static Bitmap RoundtripPcaTrim(Pca pca, float[] bmpSrc, int height, int width, int numPcsKeep)
