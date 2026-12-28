@@ -8,10 +8,18 @@
 #include <cstring>
 #include <chrono>
 
+#if defined(WCORE_CUDA)
 extern bool cpd_init_cuda(int m, int n, const void* x, void** ppDevCtx, void** ppStream);
 extern void cpd_deinit_cuda(void* pDevCtx, void* pStream);
 extern float cpd_estep_cuda(void* pDevCtx, void* pStream, const float* x, const float* t, int m, int n, float w, float sigma2, float denom, float* pt1p1px);
 extern double cpd_estimate_sigma_cuda(void* pDevCtx, void* pStream, const float* x, const float* t, int m, int n);
+#else
+// Without CUDA, the initialization fails like it does on a machine that has no CUDA device.
+static bool cpd_init_cuda(int, int, const void*, void**, void**) { return false; }
+static void cpd_deinit_cuda(void*, void*) {}
+static float cpd_estep_cuda(void*, void*, const float*, const float*, int, int, float, float, float, float*) { return 0; }
+static double cpd_estimate_sigma_cuda(void*, void*, const float*, const float*, int, int) { return 0; }
+#endif
 int cpd_get_convergence(const cpdinfo* cpd, int it, float sigma2, float sigma2_old, float err, float err_old);
 
 constexpr float CPD_SIGMA2_CONV_TRESH = 1e-8f;

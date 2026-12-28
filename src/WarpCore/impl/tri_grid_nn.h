@@ -113,7 +113,7 @@ namespace warpcore::impl
 
         if (ctx.is_leaf()) {
             const trigrid_cell* cell = get_trigrid_cell(task.grid, ctx.cx0, ctx.cy0, ctx.cz0);           
-            _mm_prefetch((const char*)cell->vert, _MM_HINT_T0);
+            prefetch(cell->vert);
 
             if (cell->n > 0) {
                 float hitDist = FLT_MAX;

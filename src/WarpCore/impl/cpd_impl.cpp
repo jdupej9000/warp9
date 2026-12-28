@@ -3,7 +3,6 @@
 #include "kmeans.h"
 #include "utils.h"
 #include <algorithm>
-#include <immintrin.h>
 #include "cpu_info.h"
 #include <omp.h>
 #include <Eigen/Core>
@@ -24,10 +23,14 @@ namespace warpcore::impl
     void cpd_recip(int n, float* x);
 
     void cpd_psumpt1(int i0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
+#if defined(WCORE_AVX2)
     void cpd_psumpt1_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
+#endif
 
     void cpd_p1px(int j0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
+#if defined(WCORE_AVX2)
     void cpd_p1px_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
+#endif
 
 #if defined(WCORE_AVX512)
     void cpd_psumpt1_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
@@ -93,6 +96,10 @@ namespace warpcore::impl
 
     constexpr int TIER_SIZE = 256;
 
+    // The scalar loops usually only process the few elements that are left after the vectorized
+    // ones. They run in parallel if there are at least this many elements.
+    constexpr int SCALAR_PARALLEL_MIN = 16;
+
     constexpr bool cpd_is_tier_complete(int x) 
     {
         return (x & (TIER_SIZE-1)) == 0;
@@ -133,8 +140,7 @@ namespace warpcore::impl
         int* centerIdx = labels + m;
         float* tau = new float[m];
 
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+        set_denormals_to_zero();
 
         // Cluster points y and find points which are closest to cluster centers -> centerIdx.
         kmeans<3>(y, m, kextra, centers, labels, nullptr);
@@ -163,8 +169,7 @@ namespace warpcore::impl
 
     double cpd_estimate_sigma(const float* x, const float* y, int m, int n, float* tmp)
     {
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+        set_denormals_to_zero();
 
         cpd_sigmapart(m, n, x, y, tmp);
         return reduce_add2(tmp, n) / (3 * m * n);
@@ -172,8 +177,7 @@ namespace warpcore::impl
 
     double cpd_estep(const float* x, const float* t, int m, int n, float w, float sigma2, float denom, float* psum, float* pt1, float* p1, float* px)
     {
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+        set_denormals_to_zero();
 
         const float factor = -1.0f / (2.0f * sigma2);
         //const float thresh = std::max(0.0001f, 2.0f * sqrtf(sigma2));
@@ -182,8 +186,10 @@ namespace warpcore::impl
 
 #if defined(WCORE_AVX512)
         cpd_psumpt1_avx512(m, n, thresh, factor, denom, x, t, psum, pt1);
-#else
+#elif defined(WCORE_AVX2)
         cpd_psumpt1_avx2(m, n, thresh, factor, denom, x, t, psum, pt1);
+#else
+        cpd_psumpt1(0, m, n, thresh, factor, denom, x, t, psum, pt1);
 #endif
        
         double tol = cpd_error(n, psum, sigma2);
@@ -191,8 +197,10 @@ namespace warpcore::impl
 
 #if defined(WCORE_AVX512)
         cpd_p1px_avx512(m, n, thresh, factor, denom, x, t, psum, p1, px);
-#else
+#elif defined(WCORE_AVX2)
         cpd_p1px_avx2(m, n, thresh, factor, denom, x, t, psum, p1, px);
+#else
+        cpd_p1px(0, m, n, thresh, factor, denom, x, t, psum, p1, px);
 #endif
   
         return tol;
@@ -204,8 +212,7 @@ namespace warpcore::impl
         using CMapMf = Map<const Matrix<float, Dynamic, Dynamic, ColMajor>>;        
         using CMapVf = Map<const Matrix<float, Dynamic, 1>>;
 
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+        set_denormals_to_zero();
 
         // temporaries
         MapMf weightedQ(tmp, m, k);
@@ -255,8 +262,7 @@ namespace warpcore::impl
     
     double cpd_update_sigma2(const float* x, const float* t, const float* pt1, const float* p1, const float* px, int m, int n)
     {
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+        set_denormals_to_zero();
 
 #if defined(WCORE_CPD_DOUBLE_ACCUM)
         double ret = tratdba2(x, n, 3, pt1) + tratdba2(t, m, 3, p1);
@@ -272,12 +278,12 @@ namespace warpcore::impl
 
     void cpd_sample_g(const float* y, int m, int col, float beta, float* gi)
     {
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+        set_denormals_to_zero();
 
         const float ef = -0.5f / (beta * beta);
+
+#if defined(WCORE_AVX2)
         const __m256 ef8 = _mm256_set1_ps(ef);
-      
         const __m256 ycol0 = _mm256_broadcast_ss(y + 3 * col);
         const __m256 ycol1 = _mm256_broadcast_ss(y + 3 * col + 1);
         const __m256 ycol2 = _mm256_broadcast_ss(y + 3 * col + 2);
@@ -296,6 +302,9 @@ namespace warpcore::impl
             __m256 t = _mm256_exp_ps(_mm256_mul_ps(d, ef8));
             _mm256_storeu_ps(gi + i, t);
         }
+#else
+        const int mch = 0;
+#endif
 
         for(int i = mch; i < m; i++) {
             float d = 0;
@@ -310,11 +319,12 @@ namespace warpcore::impl
 
     void cpd_make_lambda(const float* y, int m, int k, float beta, const float* q, float* lambda)
     {
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+        set_denormals_to_zero();
 
-        const __m256i order = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
         const float ef = -0.5f / (beta * beta);
+
+#if defined(WCORE_AVX2)
+        const __m256i order = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
         const __m256 ef8 = _mm256_set1_ps(ef);
 
         __m256* lambda8 = new __m256[k];
@@ -358,10 +368,37 @@ namespace warpcore::impl
             lambda[l] = fabsf(reduce_add(lambda8[l]));
 
         delete[] lambda8;
+#else
+        float* g = new float[m];
+        double* accum = new double[k];
+        for (int l = 0; l < k; l++)
+            accum[l] = 0;
+
+        for (int i = 0; i < m; i++) {
+            for (int j = 0; j < m; j++)
+                g[j] = expf_fast(ef * distsq<3>(y, i, j));
+
+            for (int l = 0; l < k; l++) {
+                const float* ql = q + l * m;
+                double gq = 0;
+                for (int j = 0; j < m; j++)
+                    gq += g[j] * ql[j];
+
+                accum[l] += gq * ql[i];
+            }
+        }
+
+        for (int l = 0; l < k; l++)
+            lambda[l] = (float)fabs(accum[l]);
+
+        delete[] accum;
+        delete[] g;
+#endif
     }
 
     void cpd_sigmapart(int m, int n, const float* x, const float* t, float* si2partial)
     {
+#if defined(WCORE_AVX2)
         const int n8 = n >> 3;
 
         if (has_feature(WCORE_OPTPATH::HYBRID))
@@ -396,21 +433,31 @@ namespace warpcore::impl
 
             _mm256_storeu_ps(si2partial + i, accum);
         }
+#else
+        const int n8 = 0;
+#endif
 
+        #pragma omp parallel for schedule(dynamic, 8) if(n - 8 * n8 >= SCALAR_PARALLEL_MIN)
         for(int i = 8 * n8; i < n; i++) {
-            float accum = 0;
+            float accum = 0, accumb = 0;
             for(int j = 0; j < m; j++) {
                 const float d0 = x[i] - t[j];
                 const float d1 = x[i+n] - t[j+m];
                 const float d2 = x[i+2*n] - t[j+2*m];
-                accum += d0*d0 + d1*d1 + d2*d2;
+                accumb += d0*d0 + d1*d1 + d2*d2;
+
+                if (cpd_is_tier_complete(j)) {
+                    accum += accumb;
+                    accumb = 0;
+                }
             }
-            si2partial[i] = accum;
+            si2partial[i] = accum + accumb;
         }
     }
 
     void cpd_psumpt1(int i0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1)
     {
+        #pragma omp parallel for schedule(dynamic, 8) if(n - i0 >= SCALAR_PARALLEL_MIN)
         for (int i = i0; i < n; i++) {
             float sumAccum = 0.0f;
             float sumAccumB = 0;
@@ -437,6 +484,7 @@ namespace warpcore::impl
         }
     }
 
+#if defined(WCORE_AVX2)
     void cpd_psumpt1_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1)
     {
         constexpr int BlockSize = 8;
@@ -490,6 +538,7 @@ namespace warpcore::impl
 
         cpd_psumpt1(nb, m, n, thresh, expFactor, denomAdd, x, t, psum, pt1);
     }
+#endif
 
 #if defined(WCORE_AVX512)
     void cpd_psumpt1_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1)
@@ -540,6 +589,7 @@ namespace warpcore::impl
 
     double cpd_error(int n, const float* psum, float sigma2)
     {
+#if defined(WCORE_AVX2)
         constexpr int BlockSize = 8;
         const int nb = round_down(n, BlockSize);
 
@@ -571,11 +621,18 @@ namespace warpcore::impl
 
         err += reduce_add(err8);
 #endif
+#else
+        double err = 0;
+        for (int i = 0; i < n; i++)
+            err += logf(psum[i]);
+#endif
+
         return -err + 3 * n * log(sigma2) / 2;
     }
 
     void cpd_recip(int n, float* x)
     {
+#if defined(WCORE_AVX2)
         constexpr int BlockSize = 8;        
         const int nb = round_down(n, BlockSize);
 
@@ -585,6 +642,9 @@ namespace warpcore::impl
             const __m256 xx = _mm256_loadu_ps(x + i);
             _mm256_storeu_ps(x + i, _mm256_div_ps(one, xx));
         }
+#else
+        const int nb = 0;
+#endif
 
         for (int i = nb; i < n; i++)
             x[i] = 1.0f / x[i];
@@ -592,6 +652,7 @@ namespace warpcore::impl
 
     void cpd_p1px(int j0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px)
     {
+        #pragma omp parallel for schedule(dynamic, 8) if(m - j0 >= SCALAR_PARALLEL_MIN)
         for (int j = j0; j < m; j++) {
             float px0 = 0, px1 = 0, px2 = 0;
             float p1a = 0.0f;
@@ -599,19 +660,29 @@ namespace warpcore::impl
                 t1 = t[m + j],
                 t2 = t[2 * m + j];
 
-            for (int i = 0; i < n; i++) {
-                const float dd1 = x[0 * n + i] - t0;
-                const float dd2 = x[1 * n + i] - t1;
-                const float dd3 = x[2 * n + i] - t2;
-                float dist = dd1 * dd1 + dd2 * dd2 + dd3 * dd3;
+            for (int ii = 0; ii < n; ii += TIER_SIZE) {
+                const int nn = std::min(ii + TIER_SIZE, n);
+                float px0b = 0, px1b = 0, px2b = 0, p1ab = 0;
 
-                if (dist < thresh) {
-                    const float pmn = expf_fast(expFactor * dist) * psum[i];
-                    px0 += pmn * x[0 * n + i];
-                    px1 += pmn * x[1 * n + i];
-                    px2 += pmn * x[2 * n + i];
-                    p1a += pmn;
+                for (int i = ii; i < nn; i++) {
+                    const float dd1 = x[0 * n + i] - t0;
+                    const float dd2 = x[1 * n + i] - t1;
+                    const float dd3 = x[2 * n + i] - t2;
+                    float dist = dd1 * dd1 + dd2 * dd2 + dd3 * dd3;
+
+                    if (dist < thresh) {
+                        const float pmn = expf_fast(expFactor * dist) * psum[i];
+                        px0b += pmn * x[0 * n + i];
+                        px1b += pmn * x[1 * n + i];
+                        px2b += pmn * x[2 * n + i];
+                        p1ab += pmn;
+                    }
                 }
+
+                px0 += px0b;
+                px1 += px1b;
+                px2 += px2b;
+                p1a += p1ab;
             }
 
             p1[j] = p1a;
@@ -621,6 +692,7 @@ namespace warpcore::impl
         }
     }
 
+#if defined(WCORE_AVX2)
     void cpd_p1px_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px)
     {
         constexpr int BlockSize = 8;
@@ -686,6 +758,7 @@ namespace warpcore::impl
 
         cpd_p1px(mb, m, n, thresh, expFactor, denomAdd, x, t, psum, p1, px);
     }
+#endif
 
 #if defined(WCORE_AVX512)
     void cpd_p1px_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px)

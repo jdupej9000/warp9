@@ -1,4 +1,5 @@
 #include "random.h"
+#include "../config.h"
 
 #ifdef _MSC_VER
 #include <intrin.h>
@@ -6,6 +7,18 @@
 
 namespace warpcore::impl
 {
+#ifdef _MSC_VER
+    // Signed 64x64 -> 128 bit multiplication, returns the lower half.
+    static uint64_t mul128(uint64_t a, uint64_t b, uint64_t* hi)
+    {
+#if defined(WCORE_X64)
+        return _mul128(a, b, (long long*)hi);
+#else
+        *hi = __mulh(a, b);
+        return a * b;
+#endif
+    }
+#endif
 
     uint64_t rand_murmur(uint64_t seed)
     {
@@ -38,9 +51,9 @@ namespace warpcore::impl
         state += 0x60bee2bee120fc15ull;
 #ifdef _MSC_VER
         uint64_t hi, lo;
-        lo = _mul128(state, 0xa3b195354a39b70dull, (long long*)&hi);
+        lo = mul128(state, 0xa3b195354a39b70dull, &hi);
         uint64_t m1 = hi ^ lo;
-        lo = _mul128(m1, 0x1b03738712fad5c9ull, (long long*)&hi);
+        lo = mul128(m1, 0x1b03738712fad5c9ull, &hi);
         return hi ^ lo;
 #else
         __uint128_t x = (__uint128_t)state * 0xa3b195354a39b70dull;
@@ -56,7 +69,7 @@ namespace warpcore::impl
        
 #ifdef _MSC_VER
         uint64_t hi;
-        state = _mul128(state, 0xda942042e4dd58b5ull, (long long*)&hi);
+        state = mul128(state, 0xda942042e4dd58b5ull, &hi);
         return hi;
 #else
         __uint128_t x = (__uint128_t)state * 0xda942042e4dd58b5ull;

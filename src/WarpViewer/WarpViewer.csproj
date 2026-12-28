@@ -9,7 +9,7 @@
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <PackageId>Warp9.Viewer</PackageId>
     <RootNamespace>Warp9</RootNamespace>
-    <Platforms>Any CPU;x64</Platforms>
+    <Platforms>Any CPU;x64;ARM64</Platforms>
 	<GenerateRuntimeConfigDevFile>true</GenerateRuntimeConfigDevFile>
 	<PublishAot>true</PublishAot>
 	<Configurations>Debug;Release;Test</Configurations>
@@ -20,6 +20,10 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Test|x64'">
+    <Optimize>True</Optimize>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Test|ARM64'">
     <Optimize>True</Optimize>
   </PropertyGroup>
 

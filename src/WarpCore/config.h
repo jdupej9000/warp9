@@ -17,13 +17,13 @@
     #define WCEXPORT __declspec(dllexport)
     #endif
 
-    #define WCORE_VECCALL __vectorcall
-
-    #ifdef _M_AMD64
-        #define WCORE_X64
-    #elif _M_ARM64
+    #if defined(_M_ARM64)
         #define WCORE_ARM64
-    #endif // DEBUG
+        #define WCORE_VECCALL
+    #elif defined(_M_AMD64)
+        #define WCORE_X64
+        #define WCORE_VECCALL __vectorcall
+    #endif
 
 #else
 
@@ -32,6 +32,13 @@
 
     #define WCORE_VECCALL
 
+#endif
+
+// Set when compiling for x64 with at least /arch:AVX2. All code that uses AVX2 or FMA3 must be gated
+// by this and have a scalar C++ alternative, which is what other platforms use. The exception is p3f,
+// which is implemented for each platform (WCORE_X64, WCORE_ARM64).
+#if defined(WCORE_X64) && defined(__AVX2__)
+    #define WCORE_AVX2
 #endif
 
 // Set when compiling WarpCore-avx512.dll (/arch:AVX512). All code that uses AVX-512 must be

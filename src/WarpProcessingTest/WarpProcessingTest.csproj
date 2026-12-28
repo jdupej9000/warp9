@@ -8,7 +8,7 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <RootNamespace>Warp9.Test</RootNamespace>
-    <Platforms>AnyCPU;x64</Platforms>
+    <Platforms>AnyCPU;x64;ARM64</Platforms>
 	  <GenerateRuntimeConfigDevFile>true</GenerateRuntimeConfigDevFile>
 	  <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	  <Configurations>Debug;Release;Test</Configurations>

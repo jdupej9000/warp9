@@ -2,7 +2,6 @@
 #include <sstream>
 #include <cstring>
 #include <string.h>
-#include <cuda_runtime.h>
 #include <omp.h>
 #include "impl/kmeans.h"
 #include "impl/pcl_utils.h"
@@ -12,6 +11,10 @@
 #include "git_version.g.h"
 #include <Eigen/Core>
 #include <Spectra/Util/Version.h>
+
+#if defined(WCORE_CUDA)
+#include <cuda_runtime.h>
+#endif
 
 #if defined(WCORE_AVX512) != defined(EIGEN_VECTORIZE_AVX512)
 #error Eigen and WarpCore must be compiled for the same instruction set.
@@ -24,7 +27,9 @@ using namespace Eigen;
 extern "C" int wcore_get_info(int index, char* buffer, int bufferSize)
 {
     stringstream ss{};
+#if defined(WCORE_CUDA)
     int device, version = 0;
+#endif
 
     switch (index) {
     case WCINFO_VERSION:
@@ -49,6 +54,7 @@ extern "C" int wcore_get_info(int index, char* buffer, int bufferSize)
         if (has_feature(WCORE_OPTPATH::AVX2)) ss << "avx2 ";        
         if (has_feature(WCORE_OPTPATH::AVX512)) ss << "avx512 ";
         if (has_feature(WCORE_OPTPATH::HYBRID)) ss << "hybrid ";
+        if (has_feature(WCORE_OPTPATH::NEON)) ss << "neon ";
         break;
 
     case WCINFO_CPU_NAME: 
@@ -116,6 +122,7 @@ extern "C" int wcore_get_info(int index, char* buffer, int bufferSize)
         ss << SPECTRA_MAJOR_VERSION << "." << SPECTRA_MINOR_VERSION << "." << SPECTRA_PATCH_VERSION;
         break;
 
+#if defined(WCORE_CUDA)
     case WCINFO_CUDA_DEVICE: 
     case WCINFO_CUDA_DEVICE_SM_COUNT:
     case WCINFO_CUDA_DEVICE_MEMORY:
@@ -155,6 +162,16 @@ extern "C" int wcore_get_info(int index, char* buffer, int bufferSize)
             ss << "Cannot get version.";
         }
         break;
+#else
+    case WCINFO_CUDA_DEVICE:
+    case WCINFO_CUDA_DEVICE_SM_COUNT:
+    case WCINFO_CUDA_DEVICE_MEMORY:
+    case WCINFO_CUDA_DEVICE_COMPUTE_CAP:
+    case WCINFO_CUDA_RUNTIME_VERSION:
+    case WCINFO_CUDA_DRIVER_VERSION:
+        ss << "WarpCore was built without CUDA.";
+        break;
+#endif
 
     default:
         ss << "Invalid index.";

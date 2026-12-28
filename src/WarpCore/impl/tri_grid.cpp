@@ -3,7 +3,6 @@
 #include "vec_math.h"
 #include "search_impl.h"
 #include "utils.h"
-#include <immintrin.h>
 #include <cmath>
 
 #include <iostream>
@@ -175,6 +174,7 @@ namespace warpcore::impl
         }
     }
 
+#if defined(WCORE_AVX2)
     inline static void load_safe(const int* idx, int n, __m256i& a, __m256i& b, __m256i& c)
     {
         if (n >= 3 * VectorSize) {
@@ -287,6 +287,25 @@ namespace warpcore::impl
             _mm256_storeu_si256(chunk + 5, zmaxidx);
         }
     }
+#else
+    void make_cellidx_ranges_aosoa(const trigrid* grid, const float* vert, const int* idx, int nv, int nt, int* range)
+    {
+        for (int i = 0; i < nt; i++) {
+            int* chunk = range + 6 * round_down(i, VectorSize) + (i & (VectorSize - 1));
+
+            for (int j = 0; j < 3; j++) {
+                const float a = vert[3 * idx[3 * i] + j];
+                const float b = vert[3 * idx[3 * i + 1] + j];
+                const float c = vert[3 * idx[3 * i + 2] + j];
+                const float xmin = std::min(a, std::min(b, c));
+                const float xmax = std::max(a, std::max(b, c));
+
+                chunk[2 * j * VectorSize] = (int)floorf((xmin - grid->x0[j]) * grid->dx[j]);
+                chunk[(2 * j + 1) * VectorSize] = (int)ceilf((xmax - grid->x0[j]) * grid->dx[j]);
+            }
+        }
+    }
+#endif
 
 
     const trigrid_cell* get_trigrid_cell(const trigrid* g, int x, int y, int z) noexcept

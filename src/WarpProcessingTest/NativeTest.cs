@@ -129,6 +129,12 @@ namespace Warp9.Test
                     loaded.Add(module.ModuleName.ToLowerInvariant());
             }
 
+            if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+            {
+                CollectionAssert.AreEqual(new string[] { "warpcore-arm64.dll" }, loaded);
+                return;
+            }
+
             bool avx512 = Avx512F.IsSupported && Avx512F.VL.IsSupported && Avx512BW.IsSupported &&
                 Avx512CD.IsSupported && Avx512DQ.IsSupported;
 
@@ -260,6 +266,7 @@ namespace Warp9.Test
         [TestMethod]
         [DataRow(false, WarpCoreOptimizationPath.Avx2)]
         [DataRow(false, WarpCoreOptimizationPath.Avx512)]
+        [DataRow(false, WarpCoreOptimizationPath.Neon)]
         [DataRow(true)]
         public void CpdRegDefaultTest(bool useGpu, WarpCoreOptimizationPath opt=WarpCoreOptimizationPath.Maximum)
         {

@@ -28,12 +28,12 @@ namespace warpcore::test
 
     p3f _p3f(float x, float y, float z)
     {
-        return _mm_setr_ps(x, y, z, 0);
+        return p3f_set(x, y, z);
     }
 
     p3i _p3i(int x, int y, int z)
     {
-        return _mm_setr_epi32(x, y, z, 0);
+        return p3i_set(x, y, z);
     }
 
     void assert_float_eq(float a, float b, float tol)

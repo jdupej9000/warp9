@@ -16,6 +16,7 @@ namespace Warp9.Native
     {
         Avx2 = 0x1,
         Avx512 = 0x2,
+        Neon = 0x4,
         Hybrid = 0x10000000,
         Maximum = 0x7fffffff
     }
@@ -407,6 +408,7 @@ namespace Warp9.Native
         private const string LibraryName = "WarpCore";
         private const string LibraryNameAvx2 = "WarpCore-avx2";
         private const string LibraryNameAvx512 = "WarpCore-avx512";
+        private const string LibraryNameArm64 = "WarpCore-arm64";
 
         static WarpCore()
         {
@@ -425,7 +427,13 @@ namespace Warp9.Native
             if (libraryName != LibraryName)
                 return nint.Zero; // use the default resolution
 
-            return NativeLibrary.Load(IsAvx512Supported ? LibraryNameAvx512 : LibraryNameAvx2, assembly, searchPath);
+            string platformName;
+            if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+                platformName = LibraryNameArm64;
+            else
+                platformName = IsAvx512Supported ? LibraryNameAvx512 : LibraryNameAvx2;
+
+            return NativeLibrary.Load(platformName, assembly, searchPath);
         }
 
         [LibraryImport(LibraryName)]

@@ -2,6 +2,9 @@
     <PropertyGroup>
         <OutDir>$(SolutionDir)bin\$(Configuration)</OutDir>
         <IntermediateOutputPath>$(SolutionDir)\obj\obj\$(MSBuildProjectName)\</IntermediateOutputPath>
+        <!-- The platforms share file names, so ARM64 is kept apart from x64. -->
+        <OutDir Condition="'$(Platform)'=='ARM64'">$(SolutionDir)bin\ARM64\$(Configuration)</OutDir>
+        <IntermediateOutputPath Condition="'$(Platform)'=='ARM64'">$(SolutionDir)\obj\obj\ARM64\$(MSBuildProjectName)\</IntermediateOutputPath>
 	<BaseIntermediateOutputPath>$(SolutionDir)\obj\base\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
     </PropertyGroup>
 </Project>

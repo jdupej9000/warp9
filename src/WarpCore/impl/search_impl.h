@@ -3,10 +3,11 @@
 #include "../p3f.h"
 #include "../config.h"
 #include "utils.h"
-#include <immintrin.h>
+#include <cmath>
 
 namespace warpcore::impl
 {
+#if defined(WCORE_AVX2)
     // Traits for raytri that store the distance to hit for each query.
     struct RayTri_T
     {
@@ -57,6 +58,42 @@ namespace warpcore::impl
         _raytri(orig, dir, vert, n, u, v, bestt, besti);
         return TTraits::store(bestt, besti, u, v, result);
     }
+#else
+    // Traits for raytri that store the distance to hit for each query.
+    struct RayTri_T
+    {
+        static inline void store(float t, float, float, float* result) noexcept
+        {
+            *result = t;
+        }
+    };
+
+    // Traits for raytri that store {distance, u, v, w} for each query.
+    struct RayTri_TBary
+    {
+        static inline void store(float t, float u, float v, float* result) noexcept
+        {
+            result[0] = t;
+            result[1] = u;
+            result[2] = v;
+            result[3] = 1.0f - u - v;
+        }
+    };
+
+    int _raytri(p3f orig, p3f dir, const float* vert, int n, float& u, float& v, float& bestt) noexcept;
+
+    // Cast a ray from orig along dir and intersect triangles in the AoSoA-ordered array vert (containing n triangles).
+    // For the closest hit, return the index of hit triangle and write intersection data to result according to TTraits.
+    // If there is no hit, -1 is returned and result has no meaning.
+    template<typename TTraits>
+    int raytri(p3f orig, p3f dir, const float* vert, int n, float* result) noexcept
+    {
+        float t = 1e30f, u = 0, v = 0;
+        const int ret = _raytri(orig, dir, vert, n, u, v, t);
+        TTraits::store(t, u, v, result);
+        return ret;
+    }
+#endif
 
     // Traits for pttri that stores nothing for queries.
     struct PtTri_Blank
@@ -73,10 +110,17 @@ namespace warpcore::impl
         constexpr static size_t ResultSize = 8;
         static inline void WCORE_VECCALL store(p3f pt, p3f bary, float d, float* result) noexcept
         {
+#if defined(WCORE_AVX2)
             __m128 low = _mm_sqrt_ss(_mm_set_ss(d));
             low = _mm_blend_ps(low, _mm_permute_ps(pt, 0b10010000), 0b1110);
             _mm_storeu_ps(result, low);
             _mm_storeu_ps(result + 4, bary);
+#else
+            result[0] = sqrtf(d);
+            p3f_store(result + 1, pt);
+            p3f_store(result + 4, bary);
+            result[7] = 0;
+#endif
         }
     };
   
@@ -110,11 +154,18 @@ namespace warpcore::impl
         int jbase = (idx & ~(NRegSize - 1)) * 9;
         int joffs = idx & (NRegSize - 1);
 
+#if defined(WCORE_AVX2)
         const __m128i tidx = _mm_setr_epi32(jbase + joffs, jbase + joffs + 8,
             jbase + joffs + 16, jbase + joffs);
 
         a = _mm_i32gather_ps(vert, tidx, 4);
         b = _mm_i32gather_ps(vert + 3 * NRegSize, tidx, 4);
         c = _mm_i32gather_ps(vert + 6 * NRegSize, tidx, 4);
+#else
+        const float* v = vert + jbase + joffs;
+        a = p3f_set(v[0 * NRegSize], v[1 * NRegSize], v[2 * NRegSize]);
+        b = p3f_set(v[3 * NRegSize], v[4 * NRegSize], v[5 * NRegSize]);
+        c = p3f_set(v[6 * NRegSize], v[7 * NRegSize], v[8 * NRegSize]);
+#endif
     }
 };

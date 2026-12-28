@@ -1,21 +1,29 @@
 #include "cpu_info.h"
-#include <intrin.h>
 #include <memory.h>
+
+#if defined(WCORE_X64)
+#include <intrin.h>
+#elif defined(WCORE_ARM64)
+#include <Windows.h>
+#endif
 
 namespace warpcore::impl
 {
 	static WCORE_OPTPATH g_optpath, g_platform_optpath;
 	static char g_cpuname[48];
 
+#if defined(WCORE_X64)
 	constexpr static bool is_bit(int v, int i)
 	{
 		return v & (1 << i);
 	}
+#endif
 
 	void init_cpuinfo(void)
 	{
 		int features = 0;
 
+#if defined(WCORE_X64)
 		int regs[4];
 		__cpuidex(regs, 7, 0);
 		if (is_bit(regs[1], 5))
@@ -28,10 +36,15 @@ namespace warpcore::impl
 
 		if (is_bit(regs[3], 15))
 			features |= (int)WCORE_OPTPATH::HYBRID;
+#elif defined(WCORE_ARM64)
+		// NEON is a mandatory part of ARMv8-A on Windows.
+		features |= (int)WCORE_OPTPATH::NEON;
+#endif
 
 		g_platform_optpath = (WCORE_OPTPATH)features;
 		g_optpath = (WCORE_OPTPATH)features;
 
+#if defined(WCORE_X64)
 		// Extract brand string
 		__cpuid(regs, 0x80000002);
 		memcpy(g_cpuname, regs, sizeof(regs));
@@ -39,6 +52,7 @@ namespace warpcore::impl
 		memcpy(g_cpuname + 16, regs, sizeof(regs));
 		__cpuid(regs, 0x80000004);
 		memcpy(g_cpuname + 32, regs, sizeof(regs));
+#endif
 	}
 
 	WCORE_OPTPATH get_optpath(void)
@@ -60,6 +74,14 @@ namespace warpcore::impl
 
 	const char* get_cpuname(void)
 	{
+#if defined(WCORE_ARM64)
+		// This is not in init_cpuinfo, because the registry must not be used from DllMain.
+		DWORD size = sizeof(g_cpuname);
+		if (RegGetValueA(HKEY_LOCAL_MACHINE, "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
+			"ProcessorNameString", RRF_RT_REG_SZ, nullptr, g_cpuname, &size) != ERROR_SUCCESS)
+			return "unknown";
+#endif
+
 		return g_cpuname;
 	}
 };
