@@ -61,10 +61,10 @@
     <EnableASAN>false</EnableASAN>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
-  <!-- This has to come before the CUDA props, which copy the value of IntDir. -->
+  <!-- This has to come before the CUDA props, which copy the value of IntDir. The configurations are kept apart, because the CUDA build does not notice a change of configuration and reuses the object file. -->
   <PropertyGroup>
     <TargetName>WarpCore-$(WarpCoreIsa)</TargetName>
-    <IntDir>$(IntDir)$(WarpCoreIsa)\</IntDir>
+    <IntDir>$(IntDir)$(Configuration)\$(WarpCoreIsa)\</IntDir>
     <IntermediateOutputPath>$(IntDir)</IntermediateOutputPath>
   </PropertyGroup>
   <PropertyGroup>

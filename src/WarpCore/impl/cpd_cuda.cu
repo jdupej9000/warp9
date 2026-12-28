@@ -12,6 +12,13 @@ __global__ void cpd_sigmaest_cuda(CONST_ARG int m, CONST_ARG int n, float* ctx);
 
 #define BLOCK_SIZE (512)
 
+// Registers may spill to shared memory. ptxas rejects this pragma in device debug builds (nvcc -G).
+#if defined(__CUDACC_DEBUG__)
+#define ENABLE_SMEM_SPILLING()
+#else
+#define ENABLE_SMEM_SPILLING() asm volatile (".pragma \"enable_smem_spilling\";")
+#endif
+
 #define CUDA_CHECK() {                                          \
  cudaError_t e=cudaGetLastError();                                 \
  if(e!=cudaSuccess) {                                              \
@@ -122,7 +129,7 @@ float cpd_estep_cuda(void* pDevCtx, void* pStream, const float* x, const float* 
 
 __global__ void cpd_psumpt1_cuda(CONST_ARG int m, CONST_ARG int n, CONST_ARG float thresh, CONST_ARG float expFactor, CONST_ARG float denomAdd, float* ctx)
 {
-    asm volatile (".pragma \"enable_smem_spilling\";");
+    ENABLE_SMEM_SPILLING();
 
     volatile __shared__ float t012[3 * BLOCK_SIZE];
 
@@ -179,7 +186,7 @@ __global__ void cpd_psumpt1_cuda(CONST_ARG int m, CONST_ARG int n, CONST_ARG flo
 
 __global__ void cpd_p1px_cuda(CONST_ARG int m, CONST_ARG int n, CONST_ARG float thresh, CONST_ARG float expFactor, float* ctx)
 {
-    asm volatile (".pragma \"enable_smem_spilling\";");
+    ENABLE_SMEM_SPILLING();
 
     volatile __shared__ float x012sum[4 * BLOCK_SIZE];
 
@@ -249,7 +256,7 @@ __global__ void cpd_p1px_cuda(CONST_ARG int m, CONST_ARG int n, CONST_ARG float 
 
 __global__ void cpd_sigmaest_cuda(CONST_ARG int m, CONST_ARG int n, float* ctx)
 {
-    asm volatile (".pragma \"enable_smem_spilling\";");
+    ENABLE_SMEM_SPILLING();
 
     volatile __shared__ float t012[3 * BLOCK_SIZE];
 
