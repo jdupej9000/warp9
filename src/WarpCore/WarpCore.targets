@@ -28,4 +28,14 @@
         Condition="'$(WarpCoreIsa)'=='avx2'">
         <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Clean" Properties="WarpCoreIsa=avx512" />
     </Target>
+
+    <!--
+        System32 may have only the debug build of the ARM64 LLVM OpenMP runtime (libomp140d.aarch64.dll).
+        The other configurations need libomp140.aarch64.dll, so it is copied next to WarpCore-arm64.dll.
+    -->
+    <Target Name="CopyOpenMPArm64" AfterTargets="Build"
+        Condition="'$(Platform)'=='ARM64' and '$(Configuration)'!='Debug' and '$(DesignTimeBuild)'!='true'">
+        <Copy SourceFiles="$(VCToolsRedistInstallDir)debug_nonredist\arm64\Microsoft.VC$(PlatformToolsetVersion).OpenMP.LLVM\libomp140.aarch64.dll"
+            DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    </Target>
 </Project>
