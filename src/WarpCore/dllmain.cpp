@@ -11,6 +11,7 @@ BOOL APIENTRY DllMain( HMODULE hModule,
     {
     case DLL_PROCESS_ATTACH:
         warpcore::impl::init_cpuinfo();
+        warpcore::impl::init_sysinfo();
         break;
     case DLL_THREAD_ATTACH:
     case DLL_THREAD_DETACH:

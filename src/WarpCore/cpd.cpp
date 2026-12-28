@@ -3,6 +3,7 @@
 
 #include "cpd.h"
 #include "impl/utils.h"
+#include "impl/cpu_info.h"
 #include "impl/cpd_impl.h"
 #include <memory>
 #include <cstring>
@@ -83,7 +84,7 @@ extern "C" int cpd_process(const cpdinfo* cpd, const void* x, const void* y, con
     int debug = 0;
     auto t0 = std::chrono::high_resolution_clock::now();
 
-    bool use_cuda = cpd->flags & CPD_USE_GPU;
+    bool use_cuda = (cpd->flags & CPD_USE_GPU) && has_cuda();
     const int m = cpd->m, n = cpd->n;
     const int num_eigs = (cpd->neigen > 0) ? cpd->neigen : cpd_lowrank_numcols(m);
     const int tmp_size = cpd_tmp_size(m, n, num_eigs);

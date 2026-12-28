@@ -7,10 +7,16 @@
 #include <Windows.h>
 #endif
 
+#if defined(WCORE_CUDA)
+#include <cuda_runtime.h>
+#endif
+
 namespace warpcore::impl
 {
 	static WCORE_OPTPATH g_optpath, g_platform_optpath;
 	static char g_cpuname[48];
+
+	static bool g_isCudaAvail;
 
 #if defined(WCORE_X64)
 	constexpr static bool is_bit(int v, int i)
@@ -54,6 +60,24 @@ namespace warpcore::impl
 		memcpy(g_cpuname + 32, regs, sizeof(regs));
 #endif
 	}
+
+	void init_sysinfo(void)
+	{
+		g_isCudaAvail = false;
+
+#if defined(WCORE_CUDA)
+		int device = 0;
+		if (cudaGetDevice(&device) == cudaSuccess)
+			g_isCudaAvail = true;
+#endif
+	}
+
+	bool has_cuda(void)
+	{
+		return g_isCudaAvail;
+	}
+
+
 
 	WCORE_OPTPATH get_optpath(void)
 	{
