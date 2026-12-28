@@ -26,8 +26,8 @@ Use the script `tools\Install-Deps.ps1` to download and install Eigen and Spectr
 **2. Build warp9**<br>
 Open `Warp9.slnx` in Visual Studio and build it for the x64 platform.
 
-The ARM64 platform builds WarpCore, the .NET libraries, Warp9Cli and the tests into `bin\ARM64`. It targets Armv8.2 with RCpc.
-The Warp9 application is not part of it, because `TqkLibrary.Wpf.Interop.DirectX` has no native ARM64 library.
+The ARM64 platform builds WarpCore, the .NET libraries, Warp9, Warp9Cli and the tests into `bin\ARM64`. It targets Armv8.2 with RCpc.
+The Warp9 application is only built for ARM64 in the `Release` configuration. It uses a custom build of `TqkLibrary.Wpf.Interop.DirectX` with ARM64 support, which NuGet restores from the `thirdparty` directory.
 You need the *MSVC Build Tools for ARM64/ARM64EC* component of Visual Studio.
 To have GPU acceleration, install the cross-compilation components of the CUDA Toolkit too. WarpCore is built without CUDA if they are missing.
 
