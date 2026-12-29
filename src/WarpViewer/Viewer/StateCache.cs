@@ -87,11 +87,18 @@ namespace Warp9.Viewer
         public static RasterizerState CreateRasterizerState(Device device, RasterizerMode mode)
         {
             RasterizerStateDescription desc = new RasterizerStateDescription();
-           
+
             if (mode.HasFlag(RasterizerMode.Wireframe))
+            {
                 desc.FillMode = FillMode.Wireframe;
+                desc.DepthBias = -1;
+                desc.SlopeScaledDepthBias = -1f;
+                desc.DepthBiasClamp = 0;
+            }
             else
+            {
                 desc.FillMode = FillMode.Solid;
+            }
 
             if (mode.HasFlag(RasterizerMode.CullBack))
                 desc.CullMode = CullMode.Back;
@@ -172,7 +179,8 @@ namespace Warp9.Viewer
             }
             else
             {
-                desc.IsDepthEnabled = true;
+                desc.IsDepthEnabled = true; 
+                desc.DepthComparison = Comparison.LessEqual;
                 desc.DepthWriteMask = DepthWriteMask.All;
             }
             
