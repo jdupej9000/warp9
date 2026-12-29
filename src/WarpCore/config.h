@@ -19,6 +19,7 @@
 
     #if defined(_M_ARM64)
         #define WCORE_ARM64
+        #define WCORE_NEON
         #define WCORE_VECCALL
     #elif defined(_M_AMD64)
         #define WCORE_X64

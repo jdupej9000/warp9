@@ -1,3 +1,4 @@
+#include "../config.h"
 #include "cpd_impl.h"
 #include "vec_math.h"
 #include "kmeans.h"
@@ -11,6 +12,10 @@
 #include "../p3f.h"
 #include <Spectra/SymEigsSolver.h>
 
+#if defined(WCORE_ARM64)
+#include <arm64_neon.h>
+#endif
+
 using namespace Eigen;
 using namespace Spectra;
 
@@ -23,18 +28,21 @@ namespace warpcore::impl
     void cpd_recip(int n, float* x);
 
     void cpd_psumpt1(int i0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
+    void cpd_p1px(int j0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
+
 #if defined(WCORE_AVX2)
     void cpd_psumpt1_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
-#endif
-
-    void cpd_p1px(int j0, int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
-#if defined(WCORE_AVX2)
     void cpd_p1px_avx2(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
 #endif
 
 #if defined(WCORE_AVX512)
     void cpd_psumpt1_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
     void cpd_p1px_avx512(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
+#endif
+
+#if defined(WCORE_NEON)
+    void cpd_psumpt1_neon(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1);
+    void cpd_p1px_neon(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px);
 #endif
     
     class GMulOp
@@ -188,8 +196,8 @@ namespace warpcore::impl
         cpd_psumpt1_avx512(m, n, thresh, factor, denom, x, t, psum, pt1);
 #elif defined(WCORE_AVX2)
         cpd_psumpt1_avx2(m, n, thresh, factor, denom, x, t, psum, pt1);
-#else
-        cpd_psumpt1(0, m, n, thresh, factor, denom, x, t, psum, pt1);
+#else defined(WCORE_NEON)
+        cpd_psumpt1_neon(m, n, thresh, factor, denom, x, t, psum, pt1);
 #endif
        
         double tol = cpd_error(n, psum, sigma2);
@@ -199,8 +207,8 @@ namespace warpcore::impl
         cpd_p1px_avx512(m, n, thresh, factor, denom, x, t, psum, p1, px);
 #elif defined(WCORE_AVX2)
         cpd_p1px_avx2(m, n, thresh, factor, denom, x, t, psum, p1, px);
-#else
-        cpd_p1px(0, m, n, thresh, factor, denom, x, t, psum, p1, px);
+#else defined(WCORE_NEON)
+        cpd_p1px_neon(m, n, thresh, factor, denom, x, t, psum, p1, px);
 #endif
   
         return tol;
@@ -587,6 +595,58 @@ namespace warpcore::impl
     }
 #endif
 
+#if defined(WCORE_NEON)
+    void cpd_psumpt1_neon(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, float* psum, float* pt1)
+    {
+        constexpr int BlockSize = 4;
+        const float32x4_t factor8 = vdupq_n_f32(expFactor);
+        const float32x4_t thresh8 = vdupq_n_f32(thresh);
+        const float32x4_t denomAdd8 = vdupq_n_f32(denomAdd);
+        const int nb = round_down(n, BlockSize);
+
+        // Nearly all arm64 CPUs are hybrid. Use dynamic scheduling.
+        omp_set_schedule(omp_sched_dynamic, 8);     
+
+#pragma omp parallel for schedule(runtime)
+        for (int i = 0; i < nb; i += BlockSize) {
+            float32x4_t accum = vdupq_n_f32(0), accumb = vdupq_n_f32(0);
+            const float32x4_t x0 = vld1q_f32(x + i);
+            const float32x4_t x1 = vld1q_f32(x + i + n);
+            const float32x4_t x2 = vld1q_f32(x + i + 2 * n);
+
+            for (int jj = 0; jj < m; jj += TIER_SIZE) {
+                int mm = std::min(m, jj + TIER_SIZE);
+
+                for (int j = jj; j < mm; j++) {
+                    const float32x4_t d0 = vsubq_f32(vdupq_n_f32(t[j]), x0);
+                    const float32x4_t d1 = vsubq_f32(vdupq_n_f32(t[j + m]), x1);
+                    const float32x4_t d2 = vsubq_f32(vdupq_n_f32(t[j + 2 * m]), x2);
+
+                    float32x4_t dist = vaddq_f32(vmulq_f32(d0, d0), vmulq_f32(d1, d1));
+                    dist = vfmaq_f32(dist, d2, d2);
+
+                    const float32x4_t compareMask = vcltq_f32(dist, thresh8);
+                    if (vget_lane_u64(vqmovn_u32(compareMask), 0) != 0) {
+                        float32x4_t affinity = expf_fast(vmulq_f32(dist, factor8));
+                        affinity = vreinterpret_s32_f32(vandq_s32(compareMask, vreinterpret_f32_s32(affinity)));
+                        accumb = vaddq_f32(accumb, affinity);
+                    }
+                }
+
+                accum = vaddq_f32(accum, accumb);
+                accumb = vdupq_n_f32(0);
+            }
+
+            float32x4_t sumCorr = vaddq_f32(accum, denomAdd8);
+            vst1q_f32(psum + i, sumCorr);
+            vst1q_f32(pt1 + i, vsubq_f32(vdupq_n_f32(1), vdivq_f32(denomAdd8, accum)));
+        }
+
+        cpd_psumpt1(nb, m, n, thresh, expFactor, denomAdd, x, t, psum, pt1);
+    }
+#endif
+
+
     double cpd_error(int n, const float* psum, float sigma2)
     {
 #if defined(WCORE_AVX2)
@@ -817,6 +877,71 @@ namespace warpcore::impl
             _mm512_storeu_ps(px + j, px0);
             _mm512_storeu_ps(px + j + m, px1);
             _mm512_storeu_ps(px + j + 2 * m, px2);
+        }
+
+        cpd_p1px(mb, m, n, thresh, expFactor, denomAdd, x, t, psum, p1, px);
+    }
+#endif
+
+#if defined(WCORE_NEON)
+    void cpd_p1px_neon(int m, int n, float thresh, float expFactor, float denomAdd, const float* x, const float* t, const float* psum, float* p1, float* px)
+    {
+        constexpr int BlockSize = 4;
+        const float32x4_t factor8 = vdupq_n_f32(expFactor);
+        const float32x4_t thresh8 = vdupq_n_f32(thresh);
+        const int mb = round_down(m, BlockSize);
+
+        // Nearly all arm64 CPUs are hybrid. Use dynamic scheduling.
+        omp_set_schedule(omp_sched_dynamic, 8);
+
+#pragma omp parallel for schedule(runtime)
+        for (int j = 0; j < mb; j += BlockSize) {
+            const float32x4_t t0 = vld1q_f32(t + j);
+            const float32x4_t t1 = vld1q_f32(t + j + m);
+            const float32x4_t t2 = vld1q_f32(t + j + 2 * m);
+
+            float32x4_t px0 = vdupq_n_f32(0), px0b = vdupq_n_f32(0);
+            float32x4_t px1 = vdupq_n_f32(0), px1b = vdupq_n_f32(0);
+            float32x4_t px2 = vdupq_n_f32(0), px2b = vdupq_n_f32(0);
+            float32x4_t p1a = vdupq_n_f32(0), p1ab = vdupq_n_f32(0);
+
+            for (int ii = 0; ii < n; ii += TIER_SIZE) {
+                int nn = std::min(ii + TIER_SIZE, n);
+
+                for (int i = ii; i < nn; i++) {
+                    const float32x4_t x0 = vdupq_n_f32(x[0 * n + i]);
+                    const float32x4_t x1 = vdupq_n_f32(x[1 * n + i]);
+                    const float32x4_t x2 = vdupq_n_f32(x[2 * n + i]);
+                    const float32x4_t dd1 = vsubq_f32(x0, t0);
+                    const float32x4_t dd2 = vsubq_f32(x1, t1);
+                    const float32x4_t dd3 = vsubq_f32(x2, t2);
+
+                    float32x4_t dist = vaddq_f32(vmulq_f32(dd1, dd1), vmulq_f32(dd2, dd2));
+                    dist = vfmaq_f32(dist, dd3, dd3);
+
+                    const float32x4_t compareMask = vcltq_f32(dist, thresh8);
+                    if (vget_lane_u64(vqmovn_u32(compareMask), 0) != 0) {
+                        float32x4_t pmn = expf_fast(vmulq_f32(dist, factor8));
+                        pmn = vmulq_f32(pmn, vdupq_n_f32(psum[i]));
+                        pmn = vreinterpret_s32_f32(vandq_s32(compareMask, vreinterpret_f32_s32(pmn)));
+
+                        px0b = vfmaq_f32(px0b, x0, pmn);
+                        px1b = vfmaq_f32(px1b, x1, pmn);
+                        px2b = vfmaq_f32(px2b, x2, pmn);
+                        p1ab = vaddq_f32(p1ab, pmn);
+                    }
+                }
+
+                px0 = vaddq_f32(px0, px0b); px0b = vdupq_n_f32(0);
+                px1 = vaddq_f32(px1, px1b); px1b = vdupq_n_f32(0);
+                px2 = vaddq_f32(px2, px2b); px2b = vdupq_n_f32(0);
+                p1a = vaddq_f32(p1a, p1ab); p1ab = vdupq_n_f32(0);
+            }
+
+            vst1q_f32(p1 + j, p1a);
+            vst1q_f32(px + j, px0);
+            vst1q_f32(px + j + m, px1);
+            vst1q_f32(px + j + 2 * m, px2);
         }
 
         cpd_p1px(mb, m, n, thresh, expFactor, denomAdd, x, t, psum, p1, px);

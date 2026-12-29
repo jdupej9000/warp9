@@ -7,11 +7,17 @@
 #if defined(WCORE_AVX2)
 #include <immintrin.h>
 #include <intrin.h>
+#elif defined(WCORE_ARM64)
+#include <arm64_neon.h>
 #endif
 
 namespace warpcore::impl
 {
     float WCORE_VECCALL expf_fast(float x);
+
+#if defined(WCORE_ARM64)
+    float32x4_t expf_fast(float32x4_t x);
+#endif
 
 #if defined(WCORE_AVX2)
     __m256 _mm256_abs_ps(__m256 x);

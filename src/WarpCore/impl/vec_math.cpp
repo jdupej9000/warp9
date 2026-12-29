@@ -23,34 +23,6 @@ namespace warpcore::impl
 
     float WCORE_VECCALL expf_fast(float xx)
     {
-        //return expf(xx);
-
-#if defined(WCORE_AVX2)
-        __m128 x = _mm_set_ss(xx);
-
-        // adapted from http://software-lisc.fbk.eu/avx_mathfun/avx_mathfun.h
-        x = _mm_max_ss(x, _mm_set_ss(-80));
-
-        __m128 t, f, p, r;
-        __m128i i, j;
-        const __m128 l2e = _mm_set_ss(1.442695041f); /* log2(e) */
-        const __m128 cvt = _mm_set_ss(12582912.0f);  /* 1.5 * (1 << 23) */
-        const __m128 c0 = _mm_set_ss(0.238428936f);
-        const __m128 c1 = _mm_set_ss(0.703448006f);
-        const __m128 c2 = _mm_set_ss(1.000443142f);
-
-        /* exp(x) = 2^i * 2^f; i = rint (log2(e) * x), -0.5 <= f <= 0.5 */
-        t = _mm_mul_ss(x, l2e);             /* t = log2(e) * x */
-        r = _mm_sub_ss(_mm_add_ss(t, cvt), cvt); /* r = rint (t) */
-        f = _mm_sub_ss(t, r);               /* f = t - rint (t) */
-        i = _mm_cvtps_epi32(t);             /* i = (int)t */
-        p = _mm_fmadd_ss(c0, f, c1);
-        p = _mm_fmadd_ss(p, f, c2);			/* p = (c0 * f + c1) * f + c2 ~= exp2(f) */
-
-        j = _mm_slli_epi32(i, 23);          /* i << 23 */
-        r = _mm_castsi128_ps(_mm_add_epi32(j, _mm_castps_si128(p))); /* r = p * 2^i*/
-        return _mm_cvtss_f32(r);
-#else
         // The same algorithm as in the vectorized versions.
         const float t = std::max(xx, -80.0f) * 1.442695041f; /* t = log2(e) * x */
         const float r = (t + 12582912.0f) - 12582912.0f; /* r = rint (t) */
@@ -58,8 +30,33 @@ namespace warpcore::impl
         const float p = (0.238428936f * f + 0.703448006f) * f + 1.000443142f; /* p ~= exp2(f) */
 
         return std::bit_cast<float>(std::bit_cast<int32_t>(p) + (int32_t)r * (1 << 23)); /* p * 2^i */
-#endif
     }
+
+#if defined(WCORE_ARM64)
+    float32x4_t expf_fast(float32x4_t x)
+    {
+        // adapted from http://software-lisc.fbk.eu/avx_mathfun/avx_mathfun.h
+        x = vmaxq_f32(x, vdupq_n_f32(-80.0f));
+
+        const float32x4_t l2e = vdupq_n_f32(1.442695041f); /* log2(e) */
+        const float32x4_t c0 = vdupq_n_f32(0.238428936f);
+        const float32x4_t c1 = vdupq_n_f32(0.703448006f);
+        const float32x4_t c2 = vdupq_n_f32(1.000443142f);
+
+        /* exp(x) = 2^i * 2^f; i = rint(log2(e) * x), -0.5 <= f <= 0.5 */
+        const float32x4_t t = vmulq_f32(x, l2e);            /* t = log2(e) * x */
+        const float32x4_t r = vrndnq_f32(t);                /* r = rint(t) */
+        const float32x4_t f = vsubq_f32(t, r);              /* f = t - rint(t) */
+        const int32x4_t   i = vcvtq_s32_f32(r);             /* i = (int)r */
+
+        float32x4_t p = vfmaq_f32(c1, c0, f);               /* c0 * f + c1 */
+        p = vfmaq_f32(c2, p, f);                            /* p = (c0 * f + c1) * f + c2 ~= exp2(f) */
+
+        const int32x4_t j = vshlq_n_s32(i, 23);             /* i << 23 */
+        return vreinterpretq_f32_s32(
+            vaddq_s32(j, vreinterpretq_s32_f32(p)));        /* p * 2^i */
+    }
+#endif
 
 #if defined(WCORE_AVX2)
     __m256 WCORE_VECCALL expf_fast(__m256 x)

@@ -21,6 +21,7 @@ static void cpd_deinit_cuda(void*, void*) {}
 static float cpd_estep_cuda(void*, void*, const float*, const float*, int, int, float, float, float, float*) { return 0; }
 static double cpd_estimate_sigma_cuda(void*, void*, const float*, const float*, int, int) { return 0; }
 #endif
+
 int cpd_get_convergence(const cpdinfo* cpd, int it, float sigma2, float sigma2_old, float err, float err_old);
 
 constexpr float CPD_SIGMA2_CONV_TRESH = 1e-8f;
