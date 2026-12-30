@@ -24,17 +24,19 @@ namespace Warp9.Controls
         public bool Fussy { get; set; } = true;
         public TimeSpan LastFrameTime => lastFrameTime;
 
-        public void Present()
+        public RenderStats Present()
         {
             if (device is null || ctx is null)
                 throw new InvalidOperationException();
+
+            RenderStats stats = new RenderStats();
 
             if (depthStencilView is null || renderTargetView is null)
             {
                 if(Fussy)
                     throw new InvalidOperationException();
 
-                return;
+                return stats;
             }
 
             DateTime t0 = DateTime.Now;
@@ -42,11 +44,13 @@ namespace Warp9.Controls
                 DepthStencilClearFlags.Depth | DepthStencilClearFlags.Stencil, 1.0f, 255);
             ctx.ClearRenderTargetView(renderTargetView, RenderUtils.ToDxColor(CanvasColor));
 
-            Render();
+            Render(stats);
 
             ctx.Flush();
             DateTime t1 = DateTime.Now;
             lastFrameTime = t1 - t0;
+
+            return stats;
         }
 
         public void EnsureSharedBackBuffer(IntPtr resourcePtr, System.Windows.Size size)

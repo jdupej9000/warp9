@@ -98,6 +98,13 @@ namespace Warp9.Viewer
                 job.SetTexture(ctx, 0, Font.Bitmap, false);                
             }
 
+            if (subTexts.Count == 0 ||
+                subTexts.All((t) => t.Value.Text.Length == 0))
+            {
+                job.RemoveDrawCall(0);
+                return false;
+            }
+
             List<HudCharacterInstanceData> instanceData = new List<HudCharacterInstanceData>();
             foreach (var kvp in subTexts)
             {
@@ -126,7 +133,7 @@ namespace Warp9.Viewer
             DrawCall dc = job.SetInstancedDrawCall(0, false, SharpDX.Direct3D.PrimitiveTopology.TriangleList, 0, numInst, 0, numVert);
             dc.RastMode = RasterizerMode.Solid | RasterizerMode.NoCull;
             dc.DepthMode = DepthMode.NoDepth;
-            dc.BlendMode = BlendMode.AlphaBlend;
+            dc.BlendMode = BlendMode.AlphaBlend;        
 
             return false;
         }

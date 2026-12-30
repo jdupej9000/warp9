@@ -40,6 +40,13 @@
                     <ComboBoxItem>Arcball</ComboBoxItem>
                     <ComboBoxItem>Plane control</ComboBoxItem>
                 </ComboBox>
+                <Label Height="4" />
+                <TextBlock Margin="2">Info level</TextBlock>
+                <ComboBox Margin="2" SelectedIndex="{Binding Path=ViewerInfoLevel, Mode=TwoWay}">
+                    <ComboBoxItem>None</ComboBoxItem>
+                    <ComboBoxItem>Basic</ComboBoxItem>
+                    <ComboBoxItem>Full</ComboBoxItem>
+                </ComboBox>
                 <Label Height="8" />
                 
                 <TextBlock Style="{DynamicResource GroupBoxHeaderBlock}" Margin="2">Application</TextBlock>

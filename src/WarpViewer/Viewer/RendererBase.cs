@@ -75,7 +75,7 @@ namespace Warp9.Viewer
             Utilities.Dispose(ref device);
         }
 
-        protected void Render()
+        protected void Render(RenderStats stats)
         {
             if (device is null || ctx is null || stateCache is null)
                 throw new InvalidOperationException();
@@ -123,7 +123,7 @@ namespace Warp9.Viewer
 
                         // Update individual or per-drawcall vertex buffers.
                         kvp.Key.UpdateConstantBuffers(kvp.Value, this);
-                        RenderJobExecuteStatus renderStatus = kvp.Value.Render(ctx, stateCache);
+                        RenderJobExecuteStatus renderStatus = kvp.Value.Render(ctx, stateCache, stats);
                        
                         if (renderStatus != RenderJobExecuteStatus.Ok)
                         {

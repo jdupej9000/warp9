@@ -54,7 +54,8 @@ namespace Warp9.Viewer
                 DepthStencilClearFlags.Depth | DepthStencilClearFlags.Stencil, 1.0f, 255);
             ctx.ClearRenderTargetView(renderTargetView, RenderUtils.ToDxColor(CanvasColor));
 
-            Render();
+            RenderStats stats = new RenderStats();
+            Render(stats);
 
             ctx.CopyResource(texFboColor, texStagingColor);
             ctx.Flush();

@@ -77,6 +77,9 @@ namespace Warp9.Navigation
         readonly static System.Drawing.Color hudColor = System.Drawing.Color.SlateGray;
         readonly static float hudSize = 14.0f;
 
+        SpecimenEditorContent? content;
+        RenderStatusLevel InfoLevel { get; set; } = RenderStatusLevel.Auto;
+
         SpecimenTable Table
         {
             get
@@ -126,6 +129,11 @@ namespace Warp9.Navigation
 
         public void ShowEntry(long idx)
         {
+            content = new SpecimenEditorContent(idx, viewModel?.Project ?? throw new InvalidOperationException());
+            content.RenderParametersChanged += Content_RenderParametersChanged;
+            DataContext = content;
+            content.UpdateAll();
+
             dataMain.Columns.Clear();
 
             entryIndex = idx;
@@ -135,6 +143,33 @@ namespace Warp9.Navigation
             PopulateSpecimenTable();
         }
 
+        private void Content_RenderParametersChanged(object? sender, EventArgs e)
+        {
+            if (content is null) return;
+
+            if (itemLms is not null)
+            {
+            }
+
+            if (itemMesh is not null)
+            {
+                itemMesh.RenderFace = content.RenderFill;
+                itemMesh.RenderWireframe = content.RenderWireframe;
+
+                MeshRenderStyle style = MeshRenderStyle.ColorFlat;
+                if (content.RenderSmoothNormals) style |= MeshRenderStyle.EstimateNormals;
+                if (content.RenderDiffuse) style |= MeshRenderStyle.DiffuseLighting;
+                itemMesh.Style = style;
+            }
+
+            if (itemGrid is not null)
+            {
+                itemGrid.Visible = content.RenderGrid;    
+            }
+
+            ImageHost.InvalidateVisual();
+        }
+
         private void PopulateColumnsTable()
         {
             lvCols.ItemsSource = Table.Columns;
@@ -142,7 +177,9 @@ namespace Warp9.Navigation
 
         private void PopulateSpecimenTable()
         {
-            dataMain.ItemsSource = Table;
+            if(content is null) return;
+
+            dataMain.ItemsSource = content.Table;
 
             DataGridTextColumn colId = new DataGridTextColumn
             {
@@ -298,18 +335,31 @@ namespace Warp9.Navigation
 
             cameraControl.Get(out Matrix4x4 viewMat);
             UpdateConstant(viewMat, viewportSize);
-            renderer.Present();
+            RenderStats stats = renderer.Present();
 
             DateTime now = DateTime.Now;
             if ((now - lastHudUpdate).TotalSeconds > 1)
             {
-                long curFrameCount = renderer.FrameIdx;
-                double fps = (curFrameCount - lastFrameCount) / (now - lastHudUpdate).TotalSeconds;
+                RenderStatusLevel infoLevel = (RenderStatusLevel)Options.Instance.ViewerInfoLevel;
 
-                itemHud.SetSubText(0, string.Format("{0}\n{1:F1}fps ({2:F1}ms frame)",
-                        renderer.DeviceName,
-                        fps,
-                        renderer.LastFrameTime.TotalMilliseconds),
+                long curFrameCount = renderer.FrameIdx;
+                string statusText = "";
+
+                if (infoLevel != RenderStatusLevel.None)
+                {
+                    double fps = (curFrameCount - lastFrameCount) / (now - lastHudUpdate).TotalSeconds;
+                    statusText = string.Format("{0}\n{1:F1}fps ({2:F1}ms frame)",
+                       renderer.DeviceName,
+                       fps,
+                       renderer.LastFrameTime.TotalMilliseconds);
+                }
+
+                if (infoLevel == RenderStatusLevel.Detailed)
+                {
+                    statusText += "\n" + stats.ToString();
+                }
+
+                itemHud.SetSubText(0, statusText,
                     hudSize, hudColor,
                     new System.Drawing.RectangleF(0, 0, 500, 100),
                     false, Utils.TextRenderFlags.AlignLeft);

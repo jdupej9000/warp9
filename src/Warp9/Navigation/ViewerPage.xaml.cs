@@ -20,6 +20,15 @@ using Warp9.Viewer;
 
 namespace Warp9.Navigation
 {
+    public enum RenderStatusLevel : int
+    {
+        None = 0,
+        Brief,
+        Detailed,
+
+        Auto = 1000
+    };
+
     /// <summary>
     /// Interaction logic for ViewerPage.xaml
     /// </summary>
@@ -66,6 +75,7 @@ namespace Warp9.Navigation
         bool mustMakeTarget = false;
         int viewDirty = 1;
 
+    
         public void SetCameraControl(ICameraControl cctl)
         {
             if (cameraControl is not null)
@@ -74,7 +84,7 @@ namespace Warp9.Navigation
                 cameraControl.Get(out Matrix4x4 mat);
                 cctl.Set(mat);
             }
-
+           
             cameraControl = cctl;
             cameraControl.ResizeViewport(new Vector2((float)Width, (float)Height));
             cameraControl.UpdateView += CameraControl_UpdateView;
@@ -213,18 +223,32 @@ namespace Warp9.Navigation
                 mustMakeTarget = false;
             }
 
-            renderer.Present();
+            RenderStats stats = renderer.Present();
 
             DateTime now = DateTime.Now;
             if((now - lastHudUpdate).TotalSeconds > 1)
             {
+                RenderStatusLevel infoLevel = (RenderStatusLevel)Options.Instance.ViewerInfoLevel;
+             
                 long curFrameCount = renderer.FrameIdx;
-                double fps = (curFrameCount - lastFrameCount) / (now - lastHudUpdate).TotalSeconds;
-                
-                hud.SetSubText(0, string.Format("{0}\n{1:F1}fps ({2:F1}ms frame)", 
-                        renderer.DeviceName,
-                        fps, 
-                        renderer.LastFrameTime.TotalMilliseconds),
+
+                string statusText = "";
+
+                if (infoLevel != RenderStatusLevel.None)                
+                {
+                    double fps = (curFrameCount - lastFrameCount) / (now - lastHudUpdate).TotalSeconds;
+                    statusText = string.Format("{0}\n{1:F1}fps ({2:F1}ms frame)",
+                       renderer.DeviceName,
+                       fps,
+                       renderer.LastFrameTime.TotalMilliseconds);
+                }
+
+                if (infoLevel == RenderStatusLevel.Detailed)
+                {
+                    statusText += "\n" + stats.ToString();
+                }               
+
+                hud.SetSubText(0, statusText,
                     hudSize, hudColor,
                     new System.Drawing.RectangleF(0, 0, 500, 100),
                     false, Utils.TextRenderFlags.AlignLeft);

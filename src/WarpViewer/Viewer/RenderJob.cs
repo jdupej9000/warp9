@@ -83,8 +83,10 @@ namespace Warp9.Viewer
             return true;
         }
 
-        public RenderJobExecuteStatus Render(DeviceContext ctx, StateCache stateCache)
+        public RenderJobExecuteStatus Render(DeviceContext ctx, StateCache stateCache, RenderStats stats)
         {
+            stats.NumJobs++;
+
             if (shaderVert is null || shaderPix is null || shaderSignatureVert is null || inputSemanticAssgn is null)
                 return RenderJobExecuteStatus.InvalidResources;
 
@@ -121,7 +123,7 @@ namespace Warp9.Viewer
                 if (dc.ConstBuffPayloads.Count > 0)
                     ApplyConstBuffPayloads(ctx, dc.ConstBuffPayloads);
 
-                dc.Execute(ctx, stateCache);
+                dc.Execute(ctx, stateCache, stats);
             }
 
             return RenderJobExecuteStatus.Ok;

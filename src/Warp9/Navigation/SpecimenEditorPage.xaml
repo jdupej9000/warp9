@@ -83,7 +83,7 @@
 
                     <StackPanel Orientation="Vertical" DockPanel.Dock="Top" Width="206" Margin="4,4,4,4"  HorizontalAlignment="Left" Grid.Column="1" Grid.Row="0">
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Mesh</TextBlock>
-                        <ComboBox x:Name="cmbMesh" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="cmbMesh" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=MeshColumns}" SelectedIndex="{Binding Path=MeshColumnIndex, Mode=TwoWay}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Wire" Width="50" Margin="0,0,2,0" IsChecked="{Binding Path=RenderWireframe, Mode=TwoWay}"
                                 ToolTip="Add wireframe."/>
@@ -101,13 +101,13 @@
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Landmarks</TextBlock>
-                        <ComboBox x:Name="cmbLms" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" />
+                        <ComboBox x:Name="cmbLms" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=LandmarkColumns}" SelectedIndex="{Binding Path=LandmarkColumnIndex, Mode=TwoWay}"/>
                         <ListBox Height="200" />
                         <Button Style="{DynamicResource ControlButton}" Content="Load..." Width="206" Margin="0,0,2,0"/>
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Attribute field</TextBlock>
-                        <ComboBox x:Name="cmbAttr" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" />
+                        <ComboBox x:Name="cmbAttr" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=AttributeColumns}" SelectedIndex="{Binding Path=AttributeColumnIndex, Mode=TwoWay}"/>
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Miscellaneous</TextBlock>

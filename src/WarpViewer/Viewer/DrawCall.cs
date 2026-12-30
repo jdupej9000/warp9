@@ -26,35 +26,71 @@ namespace Warp9.Viewer
         public int FirstVertexIdx { get; set; }
         public Dictionary<int, ConstantBufferPayload> ConstBuffPayloads => cbuffPayloads;
 
-        public void Execute(DeviceContext ctx, StateCache stateCache)
+        public void Execute(DeviceContext ctx, StateCache stateCache, RenderStats stats)
         {
             if (!Enabled) return;
 
             ctx.InputAssembler.PrimitiveTopology = Topology;
-        
+
             if (stateCache.RasterizerStateCache.LastState != RastMode)
+            {
                 ctx.Rasterizer.State = stateCache.RasterizerStateCache.Get(RastMode);
+                stats.NumRastStateChanges++;
+            }
 
             if (stateCache.BlendStateCache.LastState != BlendMode)
+            {
                 ctx.OutputMerger.SetBlendState(stateCache.BlendStateCache.Get(BlendMode));
+                stats.NumBlendStateChanges++;
+            }
 
             if (stateCache.DepthStateCache.LastState != DepthMode)
+            {
                 ctx.OutputMerger.DepthStencilState = stateCache.DepthStateCache.Get(DepthMode);
+                stats.NumRastStateChanges++;
+            }
             
             if (IsInstanced)
             {
                 if (IsIndexed)
+                {
                     ctx.DrawIndexedInstanced(NumElems, NumInstances, 0, FirstVertexIdx, FirstInstance);
+                    stats.NumPrimitivesDrawn += GetNumPrimitivesPerInstance() * NumInstances;
+                }
                 else
+                {
                     ctx.DrawInstanced(NumElems, NumInstances, FirstVertexIdx, FirstInstance);
+                    stats.NumPrimitivesDrawn += GetNumPrimitivesPerInstance() * NumInstances;
+                }
             }
             else
             {
                 if (IsIndexed)
+                {
                     ctx.DrawIndexed(NumElems, FirstElem, FirstVertexIdx);
+                    stats.NumPrimitivesDrawn += GetNumPrimitivesPerInstance();
+                }
                 else
+                {
                     ctx.Draw(NumElems, FirstVertexIdx);
+                    stats.NumPrimitivesDrawn += GetNumPrimitivesPerInstance();
+                }
             }
+
+            stats.NumDrawCalls++;
+        }
+
+        public int GetNumPrimitivesPerInstance()
+        {
+            return Topology switch
+            {
+                PrimitiveTopology.PointList => NumElems,
+                PrimitiveTopology.LineList => NumElems / 2,
+                PrimitiveTopology.LineStrip => NumElems - 1,
+                PrimitiveTopology.TriangleList => NumElems / 3,
+                PrimitiveTopology.TriangleStrip => NumElems - 2,
+                _ => NumElems // not exactly true here
+            };
         }
 
         public static DrawCall CreateIndexed(PrimitiveTopology topo, int first, int num, int offs = 0)
