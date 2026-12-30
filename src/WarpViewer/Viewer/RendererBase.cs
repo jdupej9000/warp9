@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Eventing.Reader;
 using System.Drawing;
 using System.Linq;
+using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading;
 
@@ -43,6 +44,34 @@ namespace Warp9.Viewer
         public long FrameIdx => frameIdx;
 
         public event EventHandler<PresentingInfo>? Presenting;
+
+        protected string MakeDeviceInfo()
+        {
+            StringBuilder sb = new StringBuilder();
+            if (device is not null)
+            {
+                sb.Append("D3D11 FL:");
+                sb.Append(device.FeatureLevel switch
+                {
+                    SharpDX.Direct3D.FeatureLevel.Level_9_1 => "9.1",
+                    SharpDX.Direct3D.FeatureLevel.Level_9_2 => "9.2",
+                    SharpDX.Direct3D.FeatureLevel.Level_9_3 => "9.3",
+                    SharpDX.Direct3D.FeatureLevel.Level_10_0 => "10.0",
+                    SharpDX.Direct3D.FeatureLevel.Level_10_1 => "10.1",
+                    SharpDX.Direct3D.FeatureLevel.Level_11_0 => "11.0",
+                    SharpDX.Direct3D.FeatureLevel.Level_11_1 => "11.1",
+                    SharpDX.Direct3D.FeatureLevel.Level_12_0 => "12.0",
+                    SharpDX.Direct3D.FeatureLevel.Level_12_1 => "12.0",
+                    _ => "unknown"
+                });
+
+                if (device.CreationFlags.HasFlag(DeviceCreationFlags.SingleThreaded)) sb.Append(" ST");
+                if (device.CreationFlags.HasFlag(DeviceCreationFlags.Debug)) sb.Append(" Debug");                
+            }
+
+            return sb.ToString();
+        }
+      
 
         public void AddRenderItem(RenderItemBase renderItem)
         {

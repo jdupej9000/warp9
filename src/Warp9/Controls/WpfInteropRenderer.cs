@@ -13,6 +13,7 @@ namespace Warp9.Controls
             ctx = d.ImmediateContext;
             deviceDesc = desc;
             stateCache = new StateCache(d);
+            DeviceInfo = MakeDeviceInfo();
         }
 
         RenderTargetView? renderTargetView;
@@ -23,6 +24,7 @@ namespace Warp9.Controls
 
         public bool Fussy { get; set; } = true;
         public TimeSpan LastFrameTime => lastFrameTime;
+        public string DeviceInfo { get; init; }
 
         public RenderStats Present()
         {

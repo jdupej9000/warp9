@@ -356,7 +356,7 @@ namespace Warp9.Navigation
 
                 if (infoLevel == RenderStatusLevel.Detailed)
                 {
-                    statusText += "\n" + stats.ToString();
+                    statusText += "\n" + stats.ToString() + "\n" + renderer.DeviceInfo;
                 }
 
                 itemHud.SetSubText(0, statusText,
