@@ -162,6 +162,7 @@ namespace Warp9.Navigation
 
             uint[] colors = content.GetLandmarkColors();
             itemLms.UpdateInstanceData(new BufferSegment<uint>(colors), MeshSegmentSemantic.Color);
+            InteropImage.RequestRender();
         }
 
         private void Content_RenderItemsChanged(object? sender, EventArgs e)
