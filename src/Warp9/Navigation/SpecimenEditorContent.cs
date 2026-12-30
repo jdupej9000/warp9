@@ -67,6 +67,11 @@ namespace Warp9.Navigation
         public string? LandmarkColumn => LandmarkColumnIndex == 0 ? null : LandmarkColumns[LandmarkColumnIndex];
         public string? AttributeColumn => AttributeColumnIndex == 0 ? null : AttributeColumns[AttributeColumnIndex];
 
+        public List<string> LandmarkNames { get; set; } = new List<string>();
+        public int SelectedLandmarkIndex { get; set { field = value; SelectedLandmarkIndexUpdated(); } } = -1;
+
+        public List<string> LandmarkSymbols { get; init; } = [ "Cube", "Icosahedron", "Double point" ];
+        public int LandmarkSymbolIndex { get; set { field = value; RenderParamsUpdated(); } } = 1;
 
         public long EntryIndex { get; private init; }
         public Project Project { get; private init; }
@@ -75,6 +80,9 @@ namespace Warp9.Navigation
         public Mesh? ActiveMesh { get; set; }
         public PointCloud? ActiveLandmarks { get; set; }
         public Vector3 ActiveTranslation { get; set; } = Vector3.Zero;
+
+        public int LandmarkSizeIndex { get; set { field = value; RenderParamsUpdated(); } } = 4;
+        public float LandmarkSize => MathF.Pow(1.1f, LandmarkSizeIndex - 4);
 
         public SpecimenTable Table
         {
@@ -96,6 +104,10 @@ namespace Warp9.Navigation
         private void RenderParamsUpdated()
         {
             RenderParametersChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void SelectedLandmarkIndexUpdated()
+        {
         }
 
         private void SelectedItemUpdated()
@@ -133,12 +145,21 @@ namespace Warp9.Navigation
                     if (!gotMesh)
                     {
                         Aabb? box = MeshUtils.FindBoundingBox(l, MeshSegmentSemantic.Position);
-                        if(box is not null)
+                        if (box is not null)
                             offs = -box.Value.Center;
                     }
 
                     landmarks = l;
-                }                
+                    UpdateLandmarkNames();
+                }
+                else
+                {
+                    ClearLandmarkNames();
+                }
+            }
+            else
+            {
+                ClearLandmarkNames();
             }
 
             ActiveMesh = mesh;
@@ -146,6 +167,43 @@ namespace Warp9.Navigation
             ActiveTranslation = offs;
 
             RenderItemsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void UpdateLandmarkNames()
+        {
+            if (LandmarkColumn is not null &&
+                Table.Columns.TryGetValue(LandmarkColumn, out SpecimenTableColumn? col) &&
+                col is not null)
+            {
+                LandmarkNames.Clear();
+
+                if (col.Names is not null)
+                {
+                    LandmarkNames.AddRange(col.Names);
+                }
+                else if (ActiveLandmarks is not null)
+                {
+                    for (int i = 0; i < ActiveLandmarks.VertexCount; i++)
+                        LandmarkNames.Add($"{i + 1}");
+                }
+
+                SelectedLandmarkIndex = -1;
+                
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LandmarkNames)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedLandmarkIndex)));
+            }
+            else
+            {
+                ClearLandmarkNames();
+            }
+        }
+
+        private void ClearLandmarkNames()
+        {
+            LandmarkNames.Clear();
+            SelectedLandmarkIndex = -1;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LandmarkNames)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedLandmarkIndex)));
         }
 
         private void UpdateUiElems()

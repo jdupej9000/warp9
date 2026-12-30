@@ -51,6 +51,14 @@ namespace Warp9.Navigation
             };
 
             SetCameraControl(ctl);
+
+            landmarkSymbols = new Mesh[]
+            {
+                MeshUtils.MakeCubeIndexed(1),
+                MeshUtils.MakeIcosahedron(1),
+                MeshUtils.MakeDoublePoint(12,2,0.5f)
+            };
+
         }
 
         Window owner;
@@ -79,6 +87,8 @@ namespace Warp9.Navigation
 
         SpecimenEditorContent? content;
         RenderStatusLevel InfoLevel { get; set; } = RenderStatusLevel.Auto;
+
+        Mesh[] landmarkSymbols;
 
         SpecimenTable Table
         {
@@ -177,6 +187,8 @@ namespace Warp9.Navigation
 
             if (itemLms is not null)
             {
+                itemLms.InstanceScale = content.LandmarkSize;
+                itemLms.Mesh = landmarkSymbols[content.LandmarkSymbolIndex];
             }
 
             if (itemMesh is not null)
@@ -417,19 +429,23 @@ namespace Warp9.Navigation
                 itemGrid = new RenderItemGrid();
                 renderer.AddRenderItem(itemGrid);
 
-                itemLms = new RenderItemInstancedMesh();
-                itemLms.Mesh = MeshUtils.MakeIcosahedron(1);
-                itemLms.Style = MeshRenderStyle.ColorFlat | MeshRenderStyle.EstimateNormals | MeshRenderStyle.DiffuseLighting;
-                itemLms.FillColor = System.Drawing.Color.Lime;
+                itemLms = new RenderItemInstancedMesh
+                {
+                    Mesh = landmarkSymbols[1],
+                    Style = MeshRenderStyle.ColorFlat | MeshRenderStyle.EstimateNormals | MeshRenderStyle.DiffuseLighting,
+                    FillColor = System.Drawing.Color.Lime
+                };
                 renderer.AddRenderItem(itemLms);
 
-                itemMesh = new RenderItemMesh();
-                itemMesh.FillColor = System.Drawing.Color.White;
-                itemMesh.Style = MeshRenderStyle.ColorFlat | MeshRenderStyle.DiffuseLighting | MeshRenderStyle.EstimateNormals;
-                itemMesh.RenderFace = true;
-                itemMesh.RenderDepth = true;
-                itemMesh.RenderBlend = BlendMode.NoBlend;
-                itemMesh.RenderCull = false;
+                itemMesh = new RenderItemMesh
+                {
+                    FillColor = System.Drawing.Color.White,
+                    Style = MeshRenderStyle.ColorFlat | MeshRenderStyle.DiffuseLighting | MeshRenderStyle.EstimateNormals,
+                    RenderFace = true,
+                    RenderDepth = true,
+                    RenderBlend = BlendMode.NoBlend,
+                    RenderCull = false
+                };
                 renderer.AddRenderItem(itemMesh);
 
                 itemHud.SetSubText(0, "HUD", 12, hudColor, new System.Drawing.RectangleF(0, 0, 100, 100));

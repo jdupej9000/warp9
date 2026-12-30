@@ -82,39 +82,46 @@
                     </DockPanel>
 
                     <StackPanel Orientation="Vertical" DockPanel.Dock="Top" Width="206" Margin="4,4,4,4"  HorizontalAlignment="Left" Grid.Column="1" Grid.Row="0">
-                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Mesh</TextBlock>
-                        <ComboBox x:Name="cmbMesh" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=MeshColumns}" SelectedIndex="{Binding Path=MeshColumnIndex, Mode=TwoWay}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Wire" Width="50" Margin="0,0,2,0" IsChecked="{Binding Path=RenderWireframe, Mode=TwoWay}"
-                                ToolTip="Add wireframe."/>
-                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Fill" Width="50" Margin="0,0,2,0" IsChecked="{Binding Path=RenderFill, Mode=TwoWay}"
-                                ToolTip="Fill faces."/>
-                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Normals" Width="50" Margin="0,0,2,0" IsChecked="{Binding Path=RenderSmoothNormals, Mode=TwoWay}"
-                                ToolTip="Use vertex normals. If disabled, face normals are used."/>
-                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Diffuse" Width="50" IsChecked="{Binding Path=RenderDiffuse, Mode=TwoWay}"
-                                ToolTip="Use diffuse lighting."/>
-                        </StackPanel>
+                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active mesh</TextBlock>
+                        <ComboBox x:Name="cmbMesh" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=MeshColumns}" SelectedIndex="{Binding Path=MeshColumnIndex, Mode=TwoWay}"/>                        
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <Button Style="{DynamicResource ControlButton}" Content="Load..." Width="154" Margin="0,0,2,0"/>
                             <Button Style="{DynamicResource ControlButton}" Content="Clear" Width="50"/>
                         </StackPanel>
 
                         <Label Height="8" />
-                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Landmarks</TextBlock>
+                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active landmarks</TextBlock>
                         <ComboBox x:Name="cmbLms" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=LandmarkColumns}" SelectedIndex="{Binding Path=LandmarkColumnIndex, Mode=TwoWay}"/>
-                        <ListBox Height="200" />
+                        <ListBox Height="200" ItemsSource="{Binding Path=LandmarkNames}" SelectedIndex="{Binding Path=SelectedLandmarkIndex, Mode=TwoWay}" />
                         <Button Style="{DynamicResource ControlButton}" Content="Load..." Width="206" Margin="0,0,2,0"/>
 
                         <Label Height="8" />
-                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Attribute field</TextBlock>
+                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active attribute field</TextBlock>
                         <ComboBox x:Name="cmbAttr" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=AttributeColumns}" SelectedIndex="{Binding Path=AttributeColumnIndex, Mode=TwoWay}"/>
 
                         <Label Height="8" />
-                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Miscellaneous</TextBlock>
-                        <StackPanel Orientation="Horizontal">
-                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Grid" Width="50" IsChecked="{Binding Path=RenderGrid, Mode=TwoWay}"
-                                ToolTip="Show grid."/>
+                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Mesh visualization</TextBlock>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Wire" Width="50" Margin="0,0,2,0" IsChecked="{Binding Path=RenderWireframe, Mode=TwoWay}" ToolTip="Add wireframe."/>
+                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Fill" Width="50" Margin="0,0,2,0" IsChecked="{Binding Path=RenderFill, Mode=TwoWay}" ToolTip="Fill faces."/>
+                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Normals" Width="50" Margin="0,0,2,0" IsChecked="{Binding Path=RenderSmoothNormals, Mode=TwoWay}" ToolTip="Use vertex normals. If disabled, face normals are used."/>
+                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Diffuse" Width="50" IsChecked="{Binding Path=RenderDiffuse, Mode=TwoWay}" ToolTip="Use diffuse lighting."/>
                         </StackPanel>
+                        
+                        <Label Height="8" />
+                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Landmarks visualization</TextBlock>
+                        <ComboBox x:Name="cmbLandmarkModel" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=LandmarkSymbols}" SelectedIndex="{Binding Path=LandmarkSymbolIndex, Mode=TwoWay}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="Size" Width="64"/>
+                            <Slider Width="140" Minimum="0" Maximum="10" TickPlacement="None" Value="{Binding Path=LandmarkSizeIndex, Mode=TwoWay}"/>
+                        </StackPanel>
+
+                        <Label Height="8" />
+                        <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Misc visualization</TextBlock>
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Style="{DynamicResource NoBorderToggle}" Content="Grid" Width="50" IsChecked="{Binding Path=RenderGrid, Mode=TwoWay}" ToolTip="Show grid."/>
+                        </StackPanel>
+
 
                     </StackPanel>
 
