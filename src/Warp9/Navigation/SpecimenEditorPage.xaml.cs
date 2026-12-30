@@ -82,6 +82,7 @@ namespace Warp9.Navigation
         bool mustMakeTarget = false;
         int viewDirty = 1;
 
+        readonly static float FovY = MathF.PI / 3;
         readonly static System.Drawing.Color hudColor = System.Drawing.Color.SlateGray;
         readonly static float hudSize = 14.0f;
 
@@ -487,7 +488,7 @@ namespace Warp9.Navigation
             ViewProjConst vpc = new ViewProjConst
             {
                 viewProj = Matrix4x4.Transpose(view *
-                   Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(MathF.PI / 3, aspect, 0.01f, 1000.0f)),
+                   Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(FovY, aspect, 0.01f, 1000.0f)),
 
                 camera = new Vector4(camera, 1)
             };
@@ -510,6 +511,26 @@ namespace Warp9.Navigation
         }
 
 
+        /// <summary>
+        /// Converts a point relative to the top left corner of ImageGrid, in WPF units (not pixels),
+        /// to a world space ray. The direction is normalized.
+        /// </summary>
+        private (Vector3 origin, Vector3 direction) ScreenToRay(Vector2 pt)
+        {
+            cameraControl.Get(out Matrix4x4 view);
+            Matrix4x4.Invert(view, out Matrix4x4 viewInv);
+
+            // field of view and aspect must match the projection in UpdateConstant
+            float tanHalfFov = MathF.Tan(FovY / 2);
+            float aspect = viewportSize.X / viewportSize.Y;
+            float x = 2.0f * pt.X / (float)ImageGrid.ActualWidth - 1.0f;
+            float y = 1.0f - 2.0f * pt.Y / (float)ImageGrid.ActualHeight;
+
+            // the view space is left-handed, the camera looks along +Z
+            Vector3 dir = new Vector3(x * aspect * tanHalfFov, y * tanHalfFov, 1.0f);
+            return (viewInv.Translation, Vector3.Normalize(Vector3.TransformNormal(dir, viewInv)));
+        }
+
         private void InteropImage_IsFrontBufferAvailableChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             if ((bool)e.NewValue == false)
@@ -520,7 +541,6 @@ namespace Warp9.Navigation
                 InteropImage.SetPixelSize((int)size.Width, (int)size.Height);
                 InteropImage.RequestRender();
             }
-
         }
 
         private static Size WpfSizeToPixels(FrameworkElement element)
