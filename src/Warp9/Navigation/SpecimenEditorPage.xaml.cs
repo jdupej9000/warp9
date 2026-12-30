@@ -36,7 +36,7 @@ namespace Warp9.Navigation
             this.owner = owner;
 
             using FileStream fontStream = new FileStream(
-                System.IO.Path.Combine("Assets", "segoe-ui-minimal.fnt"), 
+                System.IO.Path.Combine("Assets", "segoe-ui-minimal.fnt"),
                 FileMode.Open, FileAccess.Read);
 
             font = FontDefinition.FromStream(fontStream, "Assets");
@@ -126,14 +126,14 @@ namespace Warp9.Navigation
         }
 
         public void DetachViewModel()
-        { 
+        {
             viewModel = null;
             Themes.ThemesController.ThemeChanged -= ThemesController_ThemeChanged;
         }
 
         private void ThemesController_ThemeChanged(object? sender, EventArgs e)
         {
-            if(renderer is not null)
+            if (renderer is not null)
                 renderer.CanvasColor = Themes.ThemesController.GetColor("Brush.Background");
         }
 
@@ -142,6 +142,7 @@ namespace Warp9.Navigation
             content = new SpecimenEditorContent(idx, viewModel?.Project ?? throw new InvalidOperationException());
             content.RenderParametersChanged += Content_RenderParametersChanged;
             content.RenderItemsChanged += Content_RenderItemsChanged;
+            content.LandmarkColorsChanged += Content_LandmarkColorsChanged;
             DataContext = content;
             content.UpdateAll();
 
@@ -152,6 +153,15 @@ namespace Warp9.Navigation
 
             PopulateColumnsTable();
             PopulateSpecimenTable();
+        }
+
+        private void Content_LandmarkColorsChanged(object? sender, EventArgs e)
+        {
+            if (content is null || itemLms is null)
+                return;
+
+            uint[] colors = content.GetLandmarkColors();
+            itemLms.UpdateInstanceData(new BufferSegment<uint>(colors), MeshSegmentSemantic.Color);
         }
 
         private void Content_RenderItemsChanged(object? sender, EventArgs e)
@@ -432,8 +442,9 @@ namespace Warp9.Navigation
                 itemLms = new RenderItemInstancedMesh
                 {
                     Mesh = landmarkSymbols[1],
-                    Style = MeshRenderStyle.ColorFlat | MeshRenderStyle.EstimateNormals | MeshRenderStyle.DiffuseLighting,
-                    FillColor = System.Drawing.Color.Lime
+                    Style = MeshRenderStyle.ColorArray | MeshRenderStyle.EstimateNormals | MeshRenderStyle.DiffuseLighting,
+                    FillColor = System.Drawing.Color.Lime,
+                    UseInstanceColor = true
                 };
                 renderer.AddRenderItem(itemLms);
 

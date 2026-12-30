@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
 using System.Numerics;
 using System.Reflection.Metadata;
 using System.Text;
 using Warp9.Data;
 using Warp9.Model;
+using Warp9.Native;
 
 namespace Warp9.Navigation
 {
@@ -24,6 +26,7 @@ namespace Warp9.Navigation
 
         public event EventHandler? RenderParametersChanged;
         public event EventHandler? RenderItemsChanged;
+        public event EventHandler? LandmarkColorsChanged;
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public bool RenderWireframe 
@@ -56,6 +59,9 @@ namespace Warp9.Navigation
             set { field = value; RenderParamsUpdated(); }
         } = true;
 
+        public Color LandmarkColorNormal = Color.LimeGreen;
+        public Color LandmarkColorHot = Color.Orange;
+
         public List<string> MeshColumns { get; set; }
         public List<string> LandmarkColumns { get; set; }
         public List<string> AttributeColumns { get; set; }
@@ -78,6 +84,7 @@ namespace Warp9.Navigation
         public int SelectedSpecimenIndex { get; set { field = value; SelectedItemUpdated(); } } = 0;
 
         public Mesh? ActiveMesh { get; set; }
+        public SearchContext? ActiveMeshSearch { get; set; }
         public PointCloud? ActiveLandmarks { get; set; }
         public Vector3 ActiveTranslation { get; set; } = Vector3.Zero;
 
@@ -101,6 +108,25 @@ namespace Warp9.Navigation
             UpdateUiElems();
         }
 
+        public uint[] GetLandmarkColors()
+        {
+            int numLm = LandmarkNames.Count;
+            if(numLm == 0)
+                return Array.Empty<uint>();
+
+            uint colorNormal = (uint)LandmarkColorNormal.ToArgb();
+            uint colorHot = (uint)LandmarkColorHot.ToArgb();
+
+            uint[] ret = new uint[numLm];
+            for (int i = 0; i < numLm; i++)
+                ret[i] = colorNormal;
+
+            if (SelectedLandmarkIndex >= 0 && SelectedLandmarkIndex < numLm)
+                ret[SelectedLandmarkIndex] = colorHot;
+
+            return ret;
+        }
+
         private void RenderParamsUpdated()
         {
             RenderParametersChanged?.Invoke(this, EventArgs.Empty);
@@ -108,6 +134,7 @@ namespace Warp9.Navigation
 
         private void SelectedLandmarkIndexUpdated()
         {
+            LandmarkColorsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void SelectedItemUpdated()
@@ -165,6 +192,16 @@ namespace Warp9.Navigation
             ActiveMesh = mesh;
             ActiveLandmarks = landmarks;
             ActiveTranslation = offs;
+
+            if (mesh is not null)
+            {
+                SearchContext.TryInitTrigrid(mesh, 16, out SearchContext? search);
+                ActiveMeshSearch = search;
+            }
+            else
+            {
+                ActiveMeshSearch = null;
+            }
 
             RenderItemsChanged?.Invoke(this, EventArgs.Empty);
         }
