@@ -103,8 +103,7 @@ namespace Warp9.Navigation
                 return entry.Payload.Table ?? throw new InvalidOperationException();
             }
         }
-
-        Project Project => viewModel?.Project ?? throw new InvalidOperationException();
+              
 
         public void SetCameraControl(ICameraControl cctl)
         {
