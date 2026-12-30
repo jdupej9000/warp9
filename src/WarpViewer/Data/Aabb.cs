@@ -41,6 +41,12 @@ namespace Warp9.Data
                 pt.Z >= Min.Z && pt.Z <= Max.Z;
         }
 
+        public readonly Aabb Merge(Aabb other)
+        {
+            Aabb ret = new Aabb(Vector3.Min(Min, other.Min), Vector3.Max(Max, other.Max));
+            return ret;
+        }
+
         public override string ToString()
         {
             return $"{Min}-{Max}";

@@ -131,6 +131,7 @@ namespace Warp9.Navigation
         {
             content = new SpecimenEditorContent(idx, viewModel?.Project ?? throw new InvalidOperationException());
             content.RenderParametersChanged += Content_RenderParametersChanged;
+            content.RenderItemsChanged += Content_RenderItemsChanged;
             DataContext = content;
             content.UpdateAll();
 
@@ -141,6 +142,33 @@ namespace Warp9.Navigation
 
             PopulateColumnsTable();
             PopulateSpecimenTable();
+        }
+
+        private void Content_RenderItemsChanged(object? sender, EventArgs e)
+        {
+            if (content is not null)
+            {
+                Matrix4x4 modelMat = Matrix4x4.CreateTranslation(content.ActiveTranslation);
+
+                if (itemMesh is not null)
+                {
+                    itemMesh.ModelMatrix = modelMat;
+                    itemMesh.Mesh = content.ActiveMesh;
+                }
+
+                if (itemLms is not null)
+                {
+                    itemLms.BaseModelMatrix = modelMat;
+                    itemLms.Instances = content.ActiveLandmarks;
+                }
+            }
+            else
+            {
+                itemMesh?.Mesh = null;
+                itemLms?.Instances = null;
+            }
+
+            InteropImage.RequestRender();
         }
 
         private void Content_RenderParametersChanged(object? sender, EventArgs e)
@@ -167,7 +195,7 @@ namespace Warp9.Navigation
                 itemGrid.Visible = content.RenderGrid;    
             }
 
-            ImageHost.InvalidateVisual();
+            InteropImage.RequestRender();
         }
 
         private void PopulateColumnsTable()
@@ -288,6 +316,8 @@ namespace Warp9.Navigation
             CompositionTarget.Rendering += CompositionTarget_Rendering;
             mustMakeTarget = true;
             InteropImage.RequestRender();
+
+            content?.UpdateAll();
         }
 
         private void Grid_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -520,52 +550,6 @@ namespace Warp9.Navigation
 
             if (dlg.DialogResult ?? false != true)
                 return;
-
-            
-        }
-
-        private void dataMain_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (e.AddedItems.Count == 0 ||
-                e.AddedItems[0] is not SpecimenTableRow row)
-                return;
-
-            Aabb? box = null;
-
-            // TODO: cache the search and base it on which column is visible
-            string? meshColumn = Table.Columns.FirstOrDefault((x) => x.Value.ColumnType == SpecimenTableColumnType.Mesh).Key;
-            if (itemMesh is not null &&
-                meshColumn is not null &&
-                row[meshColumn] is long meshLnk &&
-                Project.TryGetReference(meshLnk, out Mesh? mesh) &&
-                mesh is not null)
-            {
-                box = MeshUtils.FindBoundingBox(mesh, MeshSegmentSemantic.Position);
-                if (box is null)
-                    throw new InvalidOperationException();
-
-                itemMesh.ModelMatrix = Matrix4x4.CreateTranslation(-box.Value.Center);
-                itemMesh.Mesh = mesh;
-            }
-
-            string? lmsColumn = Table.Columns.FirstOrDefault((x) => x.Value.ColumnType == SpecimenTableColumnType.PointCloud).Key;
-            if (itemLms is not null &&
-                lmsColumn is not null &&
-                row[lmsColumn] is long lmsLnk &&
-                Project.TryGetReference(lmsLnk, out PointCloud? lms) &&
-                lms is not null)
-            {
-                if (box is null)
-                    box = MeshUtils.FindBoundingBox(lms, MeshSegmentSemantic.Position);
-
-                if (box is null)
-                    throw new InvalidOperationException();
-
-                itemLms.BaseModelMatrix = Matrix4x4.CreateTranslation(-box.Value.Center);
-                itemLms.Instances = lms;
-            }
-
-            InteropImage.RequestRender();
         }
     }
 }

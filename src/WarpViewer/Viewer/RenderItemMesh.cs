@@ -203,7 +203,7 @@ namespace Warp9.Viewer
         {
             if (mesh is null)
             {
-                SetError("Mesh is null");
+                job.ClearDrawCalls();
                 return true;
             }
 

@@ -97,13 +97,13 @@ namespace Warp9.Viewer
         {
             if (mesh is null)
             {
-                SetError("Mesh is null");
+                job.ClearDrawCalls();
                 return true;
             }
 
             if (instances is null)
             {
-                SetError("Instances are null");
+                job.ClearDrawCalls();
                 return true;
             }
 
