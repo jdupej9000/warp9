@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
@@ -9,10 +10,10 @@ using Warp9.Viewer;
 
 namespace Warp9.Utils
 {
-    public class GalleryRenderSettings
+    public class GalleryRenderSettings : INotifyPropertyChanged
     {
         // Render settings
-        public string Directory { get; set; } = string.Empty;
+        public string Directory { get; set { field = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Directory))); } } = string.Empty;
         public int FormatIndex { get; set; } = 0;
         public IEnumerable<string> FormatList => Formats;
         public int BackgroundIndex { get; set; } = 0;
@@ -51,5 +52,7 @@ namespace Warp9.Utils
         {
             "PNG"
         };
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }
