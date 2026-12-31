@@ -35,6 +35,8 @@ namespace Warp9.Utils
             SetSize(info);
 
             sceneRenderer.Scene = ApplyMods(info.Scene);
+            sceneRenderer.Scene.Grid?.Version?.Commit(RenderItemDelta.Full);
+            sceneRenderer.Scene.Mesh0?.Version?.Commit(RenderItemDelta.Full);
 
             renderer.Present();
             Bitmap bmp = renderer.ExtractColorAsBitmap();
@@ -72,7 +74,7 @@ namespace Warp9.Utils
             if (settings.ModDisableGrid && ret.Grid is not null)
             {
                 ret.Grid.Visible = false;
-                ret.Grid.Version.Commit(RenderItemDelta.Full); // this should not be needed
+                //ret.Grid.Version.Commit(RenderItemDelta.Full); // this should not be needed
             }
 
             return ret;

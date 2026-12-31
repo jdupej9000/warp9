@@ -26,10 +26,16 @@ namespace Warp9.Model
             Value = val;
         }
 
+        [JsonPropertyName("key")]
         public long Key { get; set; } = -1;
+
+        [JsonIgnore]
         public T? Value { get; set; }
 
+        [JsonIgnore]
         public bool IsLoaded => Value is not null;
+
+        [JsonIgnore]
         public bool HasReference => Key != -1;
 
         public ReferencedData<T> WithReference(long key)
