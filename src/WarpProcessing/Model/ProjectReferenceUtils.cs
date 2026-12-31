@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 using System.Windows.Forms;
+using Warp9.Scene;
 
 namespace Warp9.Model
 {
@@ -23,6 +24,11 @@ namespace Warp9.Model
 
                 if(entry.Payload.MeshCorrExtra is not null)
                     FindMeshCorrReferences(refs, entry.Payload.MeshCorrExtra);
+            }
+
+            foreach (var kvp in proj.Snapshots)
+            {
+                FindSnapshotReferences(refs, kvp.Value);
             }
 
             return refs;
@@ -51,6 +57,16 @@ namespace Warp9.Model
             refs.Add(mcei.BaseMeshCorrKey);
             refs.Add(mcei.VertexRejectionRatesKey);
             refs.Add(mcei.MeanLandmarksKey);
+        }
+
+        public static void FindSnapshotReferences(HashSet<long> refs, SnapshotInfo si)
+        {
+            refs.Add(si.ThumbnailKey);
+            foreach (ISceneElement elem in si.Scene.EnumSceneElements())
+            {
+                foreach (long refKey in elem.EnumReferencedDataKeys())
+                    refs.Add(refKey);
+            }
         }
     }
 }

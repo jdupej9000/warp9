@@ -37,5 +37,10 @@ namespace Warp9.Scene
         public void PersistData(Project project)
         {
         }
+
+        public IEnumerable<long> EnumReferencedDataKeys()
+        {
+            yield break;
+        }
     }
 }

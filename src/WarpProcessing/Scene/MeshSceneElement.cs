@@ -9,6 +9,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Warp9.Data;
 using Warp9.Model;
+using Warp9.Native;
 using Warp9.Processing;
 using Warp9.Viewer;
 
@@ -190,6 +191,14 @@ namespace Warp9.Scene
                 if (attributeScalar is not null && !attributeScalar.HasReference)
                     attributeScalar.Key = dynKey;
             }
+        }
+
+        public IEnumerable<long> EnumReferencedDataKeys()
+        {
+            if (mesh?.HasReference ?? false) yield return mesh.Key;
+            if (positionOverride?.HasReference ?? false) yield return positionOverride.Key;
+            if (normalsOverride?.HasReference ?? false) yield return normalsOverride.Key;
+            if (attributeScalar?.HasReference ?? false) yield return attributeScalar.Key;
         }
 
         private void ConfigureFull(Project proj, RenderItemMesh ri)

@@ -129,5 +129,13 @@ namespace Warp9.Scene
                     colorOverride.Key = dynKey;
             }
         }
+
+        public IEnumerable<long> EnumReferencedDataKeys()
+        {
+            if (pcl?.HasReference ?? false) yield return pcl.Key;
+            if (positionOverride?.HasReference ?? false) yield return positionOverride.Key;
+            if (normalsOverride?.HasReference ?? false) yield return normalsOverride.Key;
+            if (colorOverride?.HasReference ?? false) yield return colorOverride.Key;
+        }
     }
 }

@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace Warp9.Model
-{
+{    
     public class ReferencedData<T> where T : class
     {
         public ReferencedData() 
