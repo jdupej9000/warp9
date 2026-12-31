@@ -310,5 +310,37 @@ namespace Warp9
         {
             frameMain.NavigationService.Navigate(pageLog);
         }
+
+        private void btnDelete_Click(object sender, RoutedEventArgs e)
+        {
+            if (treeProject.SelectedItem is ProjectItem pi)
+            {
+                if (pi.IsEntryRoot && pi.Key != -1)
+                {
+                    if (!(model?.ViewModel?.Project?.FindEntryDirectDependents(pi.Key)?.Any() ?? false))
+                    {
+                        MessageBoxResult res = System.Windows.MessageBox.Show("Do you really want to remove this entry?",
+                            "Warp 9",
+                            MessageBoxButton.YesNo, 
+                            MessageBoxImage.Question);
+
+                        if (res == MessageBoxResult.Yes)
+                        {
+                            model?.ViewModel.TryRemoveEntry(pi.Key);
+                            UpdateProjectExplorer();
+                        }
+                    }
+                    else
+                    {
+                        System.Windows.MessageBox.Show(
+                            $"Cannot remove this entry because other entries have a dependency on it.",
+                            "Warp 9",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Error);
+                    }
+                }
+            }
+            //model?.ViewModel
+        }
     }
 }

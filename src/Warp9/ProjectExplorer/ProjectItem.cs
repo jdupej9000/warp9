@@ -38,9 +38,8 @@ namespace Warp9.ProjectExplorer
         { 
             get 
             {
-                string? adv = GetAdvancedNamePart();
-                if (adv is null || !Options.Instance.ShowProjectItemIds) return Name;
-                else return string.Format("{0} ({1})", Name, adv);
+                if (!Options.Instance.ShowProjectItemIds || Key == -1) return Name;                
+                else return string.Format("{0} (#{1})", Name, Key);
             } 
         }
         public ProjectItemKind Kind => GetKind();
@@ -48,12 +47,10 @@ namespace Warp9.ProjectExplorer
         public Warp9ViewModel ParentViewModel { get; init; }
         public Type? PagePresenterType { get; init; }
         public bool IsNodeExpanded => true;
+        public long Key { get; set; } = -1;
+        public bool IsEntryRoot { get; set; } = false;
         public virtual void ConfigurePresenter(IWarp9View pres) { }
-
-        protected virtual string? GetAdvancedNamePart()
-        {
-            return null;
-        }
+            
 
         public virtual void Update()
         {
@@ -144,15 +141,9 @@ namespace Warp9.ProjectExplorer
             FullResolve = fullResolve;
         }
 
-        public long Key { get; init; }
         public string? ExplicitName { get; init; }
         public bool FullResolve { get; init; }
-
-        protected override string? GetAdvancedNamePart()
-        {
-            return string.Format("#{0}", Key);
-        }
-
+             
         public override void ConfigurePresenter(IWarp9View pres)
         {
             if (pres is not SpecimenTablePage page)
@@ -179,15 +170,10 @@ namespace Warp9.ProjectExplorer
         {
             Key = key;
             ExplicitName = explicitName;
+            IsEntryRoot = true;
         }
-
-        public long Key { get; init; }
+              
         public string? ExplicitName { get; init; }
-
-        protected override string? GetAdvancedNamePart()
-        {
-            return string.Format("#{0}", Key);
-        }
 
         public override void ConfigurePresenter(IWarp9View pres)
         {
@@ -253,15 +239,9 @@ namespace Warp9.ProjectExplorer
             Key = key;
             Children.Add(new MeshCorrespondenceViewerProjectItem(vm, key, "DCA viewer"));
             Children.Add(new SpecimenTableProjectItem(vm, key, "Results table", true));
+            IsEntryRoot = true;
         }
-
-        public long Key { get; init; }
-
-        protected override string? GetAdvancedNamePart()
-        {
-            return string.Format("#{0}", Key);
-        }
-
+               
         public override void Update()
         {
             if (ParentViewModel.Project.Entries.TryGetValue(Key, out ProjectEntry? entry) && entry is not null)
@@ -295,8 +275,6 @@ namespace Warp9.ProjectExplorer
             Key = key;
         }
 
-        public long Key { get; init; }
-
         public override void ConfigurePresenter(IWarp9View pres)
         {
             base.ConfigurePresenter(pres);
@@ -321,13 +299,7 @@ namespace Warp9.ProjectExplorer
             base(vm, typeof(MatrixViewPage))
         {
             Key = key;
-        }
-
-        public long Key { get; init; }
-
-        protected override string? GetAdvancedNamePart()
-        {
-            return string.Format("#{0}", Key);
+            IsEntryRoot = true;
         }
 
         public override void Update()
@@ -379,13 +351,7 @@ namespace Warp9.ProjectExplorer
         {
             Key = key;
             Children.Add(new PcaTableProjectItem(vm, key));
-        }
-
-        public long Key { get; init; }
-
-        protected override string? GetAdvancedNamePart()
-        {
-            return string.Format("#{0}", Key);
+            IsEntryRoot = true;
         }
 
         public override void Update()

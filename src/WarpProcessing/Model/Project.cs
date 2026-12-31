@@ -143,6 +143,11 @@ namespace Warp9.Model
             return index;
         }
 
+        public bool RemoveEntryForce(long index)
+        {
+            return entries.Remove(index);
+        }
+
         public bool RemoveReference(long index)
         {
             return references.Remove(index);

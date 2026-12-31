@@ -89,7 +89,7 @@
                         </StackPanel>
 
                         <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal">
-                            <Button Width="28" Height="28" Content="{DynamicResource Delete}" Style="{DynamicResource HeaderButton}"/>
+                            <Button Width="28" Height="28" Content="{DynamicResource Delete}" Style="{DynamicResource HeaderButton}" Click="btnDelete_Click"/>
                         </StackPanel>
                     </DockPanel>
                     <TreeView Name="treeProject" Margin="4" SelectedItemChanged="treeProject_SelectedItemChanged" ItemsSource="{Binding Items}">

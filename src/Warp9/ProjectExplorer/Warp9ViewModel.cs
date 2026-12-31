@@ -116,6 +116,14 @@ namespace Warp9.ProjectExplorer
             si.ThumbnailKey = thumbnailKey;
         }
 
+        public bool TryRemoveEntry(long key)
+        {
+            if (Project.FindEntryDirectDependents(key).Any())
+                return false;
+
+            return Project.RemoveEntryForce(key);
+        }
+
         public void ImportSpecTable()
         {
             OpenFileDialog dlg = new OpenFileDialog();
