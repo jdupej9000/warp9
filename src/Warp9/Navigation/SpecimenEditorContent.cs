@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.IO;
 using System.Numerics;
 using System.Reflection.Metadata;
 using System.Text;
@@ -127,6 +128,35 @@ namespace Warp9.Navigation
             return ret;
         }
 
+        public bool ReplaceActiveMesh(string referencePath)
+        {
+            if (MeshColumn is null)
+                return false;
+
+            ProjectReferenceFormat fmt = ProjectReference.ExtensionToFormat(Path.GetExtension(referencePath));
+            if (fmt == ProjectReferenceFormat.Invalid)
+                return false;
+
+            long referenceKey = Project.AddReferenceExternal(referencePath, fmt);
+            Table[SelectedSpecimenIndex][MeshColumn] = referenceKey;
+
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Table)));
+            SelectedItemUpdated();
+
+            return true;
+        }
+
+        public void RemoveActiveMesh()
+        {
+            if (MeshColumn is null)
+                return;
+
+            Table[SelectedSpecimenIndex][MeshColumn] = null;
+
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Table)));
+            SelectedItemUpdated();
+        }
+
         private void RenderParamsUpdated()
         {
             RenderParametersChanged?.Invoke(this, EventArgs.Empty);
@@ -237,7 +267,7 @@ namespace Warp9.Navigation
 
         private void ClearLandmarkNames()
         {
-            LandmarkNames.Clear();
+            LandmarkNames.Clear();      
             SelectedLandmarkIndex = -1;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LandmarkNames)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedLandmarkIndex)));

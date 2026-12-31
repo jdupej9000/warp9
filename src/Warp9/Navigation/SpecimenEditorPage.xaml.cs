@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Win32;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -19,6 +20,7 @@ using System.Xml.Linq;
 using Warp9.Controls;
 using Warp9.Data;
 using Warp9.Forms;
+using Warp9.IO;
 using Warp9.Model;
 using Warp9.ProjectExplorer;
 using Warp9.Viewer;
@@ -597,6 +599,41 @@ namespace Warp9.Navigation
 
             if (dlg.DialogResult ?? false != true)
                 return;
+        }
+
+        private void btnLoadMesh_Click(object sender, RoutedEventArgs e)
+        {
+            if (content is null)
+                return;
+
+            OpenFileDialog dlg = new OpenFileDialog
+            {
+                Filter = "Mesh files (*.obj;*.ply;*.w9mesh)|*.obj;*.ply;*.w9mesh|All files|*.*"
+            };
+
+            if (dlg.ShowDialog() != true)
+                return;
+
+            if(!content.ReplaceActiveMesh(dlg.FileName))
+                MessageBox.Show($"Cannot replace active mesh with '{dlg.FileName}'.", "Warp9", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+
+        private void btnClearMesh_Click(object sender, RoutedEventArgs e)
+        {
+            if (content is null)
+                return;
+
+            content.RemoveActiveMesh();
+        }
+
+        private void btnLoadLandmarks_Click(object sender, RoutedEventArgs e)
+        {
+
+        }
+
+        private void btnLoadAttr_Click(object sender, RoutedEventArgs e)
+        {
+
         }
     }
 }

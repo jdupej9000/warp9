@@ -6,5 +6,10 @@ namespace Warp9.Model
     {
         [JsonPropertyName("ref")]
         public long ReferenceIndex { get; private init; } = idx;
+
+        public override string ToString()
+        {
+            return $"#{ReferenceIndex}";
+        }
     }
 }

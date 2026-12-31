@@ -167,6 +167,16 @@ namespace Warp9.Model
             {
                 return b;
             }
+            else if (val is long l)
+            {
+                if (col.ColumnType == SpecimenTableColumnType.Image ||
+                    col.ColumnType == SpecimenTableColumnType.Matrix ||
+                    col.ColumnType == SpecimenTableColumnType.Mesh ||
+                    col.ColumnType == SpecimenTableColumnType.PointCloud)
+                {
+                    return new ProjectReferenceLink(l);
+                }
+            }
 
             return null;
         }

@@ -85,5 +85,21 @@ namespace Warp9.Model
         public ProjectReferenceInfo Info { get; set; }
         public bool HasNativeObject => NativeObject is not null;
         public object? NativeObject { get; set; }
+
+        public static ProjectReferenceFormat ExtensionToFormat(string ext)
+        {
+            return ext.ToLower() switch
+            {
+                ".obj" => ProjectReferenceFormat.ObjMesh,
+                ".ply" => ProjectReferenceFormat.PlyMesh,
+                ".w9mesh" => ProjectReferenceFormat.W9Mesh,
+                ".txt" => ProjectReferenceFormat.MorphoLandmarks,
+                ".w9pcl" => ProjectReferenceFormat.W9Pcl,
+                ".w9mx" => ProjectReferenceFormat.W9Matrix,
+                ".jpg" or ".jpe" or ".jpeg" or ".jfif" => ProjectReferenceFormat.JpegImage,
+                ".png" => ProjectReferenceFormat.PngImage,
+                _ => ProjectReferenceFormat.Invalid
+            };
+        }
     }
 }

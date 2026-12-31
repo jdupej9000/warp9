@@ -183,16 +183,7 @@ namespace Warp9.Utils
                 if(!Path.IsPathRooted(referencePath))
                     referencePath = Path.Combine(wdir, referencePath);
 
-                ProjectReferenceFormat fmt = Path.GetExtension(referencePath).ToLower() switch
-                {
-                    ".obj" => ProjectReferenceFormat.ObjMesh,
-                    ".ply" => ProjectReferenceFormat.PlyMesh,
-                    ".txt" => ProjectReferenceFormat.MorphoLandmarks,
-                    ".jpg" or ".jpe" or ".jpeg" or ".jfif" => ProjectReferenceFormat.JpegImage,
-                    ".png" => ProjectReferenceFormat.PngImage,
-                    _ => ProjectReferenceFormat.Invalid
-                };
-
+                ProjectReferenceFormat fmt = ProjectReference.ExtensionToFormat(Path.GetExtension(referencePath));
                 if (fmt == ProjectReferenceFormat.Invalid)
                 {
                     col.Add();

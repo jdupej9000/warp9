@@ -85,19 +85,20 @@
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active mesh</TextBlock>
                         <ComboBox x:Name="cmbMesh" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=MeshColumns}" SelectedIndex="{Binding Path=MeshColumnIndex, Mode=TwoWay}"/>                        
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <Button Style="{DynamicResource ControlButton}" Content="Load..." Width="154" Margin="0,0,2,0"/>
-                            <Button Style="{DynamicResource ControlButton}" Content="Clear" Width="50"/>
+                            <Button x:Name="btnLoadMesh" Style="{DynamicResource ControlButton}" Content="Load..." Width="154" Margin="0,0,2,0" Click="btnLoadMesh_Click"/>
+                            <Button x:Name="btnClearMesh" Style="{DynamicResource ControlButton}" Content="Clear" Width="50" Click="btnClearMesh_Click"/>
                         </StackPanel>
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active landmarks</TextBlock>
                         <ComboBox x:Name="cmbLms" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=LandmarkColumns}" SelectedIndex="{Binding Path=LandmarkColumnIndex, Mode=TwoWay}"/>
                         <ListBox Height="200" ItemsSource="{Binding Path=LandmarkNames}" SelectedIndex="{Binding Path=SelectedLandmarkIndex, Mode=TwoWay}" />
-                        <Button Style="{DynamicResource ControlButton}" Content="Load..." Width="206" Margin="0,0,2,0"/>
+                        <Button x:Name="btnLoadLandmarks" Style="{DynamicResource ControlButton}" Content="Load..." Width="204" Margin="0,0,2,0" Click="btnLoadLandmarks_Click"/>
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active attribute field</TextBlock>
                         <ComboBox x:Name="cmbAttr" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=AttributeColumns}" SelectedIndex="{Binding Path=AttributeColumnIndex, Mode=TwoWay}"/>
+                        <Button x:Name="btnLoadAttr" Style="{DynamicResource ControlButton}" Content="Load..." Width="204" Margin="0,0,2,0" Click="btnLoadAttr_Click"/>
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Mesh visualization</TextBlock>

@@ -84,8 +84,10 @@ namespace Warp9.Model
 
         public override void SetAt(int idx, object? value)
         {
-            if(value is T typedValue)
+            if (value is T typedValue)
                 data[idx] = typedValue;
+            else if (value is null)
+                data[idx] = default;
         }
 
         public override bool RemoveAt(int idx)

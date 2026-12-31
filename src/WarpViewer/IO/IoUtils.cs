@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Globalization;
+using System.IO;
+using Warp9.Data;
 
 namespace Warp9.IO
 {
@@ -74,6 +76,40 @@ namespace Warp9.IO
             }
 
             return num;
+        }
+
+        public static Mesh? TryLoadMesh(string path, bool postprocess=true)
+        {
+            string ext = Path.GetExtension(path)?.ToLower() ?? string.Empty;
+            
+            try
+            {
+                using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read);
+
+                if (ext == ".obj")
+                {
+                    if (ObjImport.TryImport(fs, ObjImportMode.PositionsOnly, out Mesh m, out _))
+                        return m;
+                }
+                else if (ext == ".ply")
+                {
+                    if (PlyImport.TryImport(fs, out Mesh m, out _))
+                        return m;
+                }
+                else if (ext == ".w9mesh")
+                {
+                    if (WarpBinImport.TryImport(fs, out Mesh? m) && m is not null)
+                        return m;
+                }
+            }
+            catch (FileNotFoundException e)
+            {
+            }
+            catch (UnauthorizedAccessException e)
+            {
+            }
+
+            return null;
         }
     }
 }
