@@ -4,6 +4,7 @@ using System.DirectoryServices.ActiveDirectory;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 using Warp9.Model;
@@ -72,10 +73,10 @@ namespace Warp9.Utils
             ViewerScene ret = scene.Duplicate();
 
             if (settings.ModDisableGrid && ret.Grid is not null)
-            {
                 ret.Grid.Visible = false;
-                //ret.Grid.Version.Commit(RenderItemDelta.Full); // this should not be needed
-            }
+
+            if (settings.ModViewMatrixActual is not null)
+                ret.ViewMatrix = settings.ModViewMatrixActual.Value;
 
             return ret;
         }
@@ -102,6 +103,9 @@ namespace Warp9.Utils
             if (!HeadlessRenderer.TryCreate(settings.AdapterIndex, out HeadlessRenderer? rend) || rend is null)
                 throw new Exception("Could not initialize a headless renderer.");
 
+            if (settings.ModView)
+                settings.ModViewMatrixActual = snapshots[settings.ModViewIndex].Scene.ViewMatrix;
+            
             SnapshotRenderer sr = new SnapshotRenderer(proj, rend, settings);
             foreach (SnapshotInfo info in snapshots)
                 sr.Render(info);

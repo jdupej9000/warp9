@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
 using Warp9.Viewer;
@@ -33,6 +34,7 @@ namespace Warp9.Utils
 
         public bool ModView { get; set; } = false;
         public int ModViewIndex { get; set; } = 0;
+        public Matrix4x4? ModViewMatrixActual { get; set; } = null;
         public List<string> ModViewList { get; set; } = new List<string>();
 
         public bool ModDisableGrid { get; set; } = true;
