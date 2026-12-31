@@ -11,10 +11,28 @@
       Title="SpecimenEditorPage">
 
     <DockPanel Background="{DynamicResource Brush.Background}" Margin="8">
-        <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Height="32">
-            <mi:MaterialIcon Kind="TableEdit" />
-            <TextBox x:Name="txtName" Text="Specimen table" Margin="8,0,0,0" Height="24" Width="300" Background="Transparent" VerticalContentAlignment="Center" DockPanel.Dock="Top" />
-        </StackPanel>
+        <Grid DockPanel.Dock="Top">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal"  Height="32" Grid.Column="0" Grid.Row="0">
+                <mi:MaterialIcon Kind="TableEdit" />
+                <TextBox x:Name="txtName" Text="Specimen table" Margin="8,0,0,0" Height="24" Width="300" Background="Transparent" VerticalContentAlignment="Center" DockPanel.Dock="Top" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Height="32" Grid.Column="1" Grid.Row="0" HorizontalAlignment="Right">
+                <Border Background="{DynamicResource Brush.BackgroundHot}" CornerRadius="4" Visibility="{Binding Path=ReadOnlyTagVisibility}">
+                    <TextBlock Text="Entry is read-only because other entries reference it." Foreground="{DynamicResource Brush.Foreground}" VerticalAlignment="Center" Padding="8" ToolTip="Results can reference a specimen table. If that is the case, the specimen table cannot be edited." />
+                </Border>
+            </StackPanel>
+        </Grid>
+        
+      
 
         <Label Height="8" DockPanel.Dock="Top" />
 
@@ -23,8 +41,8 @@
             <TabItem Header="Columns" Background="{DynamicResource Brush.Background}">
                 <DockPanel Background="{DynamicResource Brush.Background}" Margin="0,8">
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Top">
-                        <Button x:Name="btnColAdd" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Margin="0,0,1,0" Content="Add column" Click="btnColAdd_Click" />
-                        <Button x:Name="btnColDelete" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Margin="0,0,8,0" Content="Remove column" Click="btnColDelete_Click" />
+                        <Button x:Name="btnColAdd" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Margin="0,0,1,0" Content="Add column" Click="btnColAdd_Click" IsEnabled="{Binding Path=IsUnlocked}" />
+                        <Button x:Name="btnColDelete" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Margin="0,0,8,0" Content="Remove column" Click="btnColDelete_Click" IsEnabled="{Binding Path=IsUnlocked}" />
                     </StackPanel>
                     <Label Height="8" DockPanel.Dock="Top" />
                     
@@ -56,12 +74,12 @@
 
                     <DockPanel Background="{DynamicResource Brush.BackgroundDark}" Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2">
                         <StackPanel DockPanel.Dock="Left" Margin="0,0,8,0">
-                            <Button x:Name="btnSpecAdd" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Margin="0,0,0,0" Content="Add row" Click="btnSpecAdd_Click" />
-                            <Button x:Name="btnSpecDelete" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Margin="0,0,0,0" Content="Remove row" Click="btnSpecDelete_Click" />
+                            <Button x:Name="btnSpecAdd" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Margin="0,0,0,0" Content="Add row" Click="btnSpecAdd_Click" IsEnabled="{Binding Path=IsUnlocked}"/>
+                            <Button x:Name="btnSpecDelete" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Margin="0,0,0,0" Content="Remove row" Click="btnSpecDelete_Click" IsEnabled="{Binding Path=IsUnlocked}"/>
                             <Button x:Name="btnSpecExport" DockPanel.Dock="Right" Style="{DynamicResource ControlButton}" Padding="4,0,4,0" Content="Export..." Click="btnSpecExport_Click" />
                         </StackPanel>
 
-                        <DataGrid x:Name="dataMain" VerticalAlignment="Stretch" DockPanel.Dock="Bottom" BorderThickness="0" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Visible" SelectedIndex="{Binding Path=SelectedSpecimenIndex, Mode=TwoWay}">
+                        <DataGrid x:Name="dataMain" VerticalAlignment="Stretch" DockPanel.Dock="Bottom" BorderThickness="0" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Visible" SelectedIndex="{Binding Path=SelectedSpecimenIndex, Mode=TwoWay}" IsReadOnly="{Binding Path=IsLocked}">
                             <DataGrid.Resources>
                                 <Style TargetType="DataGridColumnHeader">
                                     <Setter Property="Template">
@@ -85,20 +103,20 @@
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active mesh</TextBlock>
                         <ComboBox x:Name="cmbMesh" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=MeshColumns}" SelectedIndex="{Binding Path=MeshColumnIndex, Mode=TwoWay}"/>                        
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <Button x:Name="btnLoadMesh" Style="{DynamicResource ControlButton}" Content="Load..." Width="154" Margin="0,0,2,0" Click="btnLoadMesh_Click"/>
-                            <Button x:Name="btnClearMesh" Style="{DynamicResource ControlButton}" Content="Clear" Width="50" Click="btnClearMesh_Click"/>
+                            <Button x:Name="btnLoadMesh" Style="{DynamicResource ControlButton}" Content="Load..." Width="154" Margin="0,0,2,0" Click="btnLoadMesh_Click" IsEnabled="{Binding Path=IsUnlocked}"/>
+                            <Button x:Name="btnClearMesh" Style="{DynamicResource ControlButton}" Content="Clear" Width="50" Click="btnClearMesh_Click" IsEnabled="{Binding Path=IsUnlocked}"/>
                         </StackPanel>
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active landmarks</TextBlock>
                         <ComboBox x:Name="cmbLms" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=LandmarkColumns}" SelectedIndex="{Binding Path=LandmarkColumnIndex, Mode=TwoWay}"/>
                         <ListBox Height="200" ItemsSource="{Binding Path=LandmarkNames}" SelectedIndex="{Binding Path=SelectedLandmarkIndex, Mode=TwoWay}" />
-                        <Button x:Name="btnLoadLandmarks" Style="{DynamicResource ControlButton}" Content="Load..." Width="204" Margin="0,0,2,0" Click="btnLoadLandmarks_Click"/>
+                        <Button x:Name="btnLoadLandmarks" Style="{DynamicResource ControlButton}" Content="Load..." Width="204" Margin="0,0,2,0" Click="btnLoadLandmarks_Click" IsEnabled="{Binding Path=IsUnlocked}"/>
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Active attribute field</TextBlock>
                         <ComboBox x:Name="cmbAttr" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,4" ItemsSource="{Binding Path=AttributeColumns}" SelectedIndex="{Binding Path=AttributeColumnIndex, Mode=TwoWay}"/>
-                        <Button x:Name="btnLoadAttr" Style="{DynamicResource ControlButton}" Content="Load..." Width="204" Margin="0,0,2,0" Click="btnLoadAttr_Click"/>
+                        <Button x:Name="btnLoadAttr" Style="{DynamicResource ControlButton}" Content="Load..." Width="204" Margin="0,0,2,0" Click="btnLoadAttr_Click" IsEnabled="{Binding Path=IsUnlocked}"/>
 
                         <Label Height="8" />
                         <TextBlock Style="{DynamicResource TextBlockSidebarSection}">Mesh visualization</TextBlock>

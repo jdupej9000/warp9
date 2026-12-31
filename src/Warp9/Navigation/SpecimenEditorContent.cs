@@ -6,6 +6,7 @@ using System.IO;
 using System.Numerics;
 using System.Reflection.Metadata;
 using System.Text;
+using System.Windows;
 using Warp9.Data;
 using Warp9.Model;
 using Warp9.Native;
@@ -22,6 +23,8 @@ namespace Warp9.Navigation
             EntryIndex = entryIndex;
             Project = project;
 
+            IsLocked = project.FindEntryDirectDependents(entryIndex).Any();
+
             InitFromSpecimenTable();
         }
 
@@ -29,6 +32,10 @@ namespace Warp9.Navigation
         public event EventHandler? RenderItemsChanged;
         public event EventHandler? LandmarkColorsChanged;
         public event PropertyChangedEventHandler? PropertyChanged;
+
+        public bool IsLocked { get; private init; }
+        public bool IsUnlocked => !IsLocked;
+        public Visibility ReadOnlyTagVisibility => IsLocked ? Visibility.Visible : Visibility.Collapsed;
 
         public bool RenderWireframe 
         { 

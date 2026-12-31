@@ -46,7 +46,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Material.Icons.WPF" Version="2.4.1" />
+    <PackageReference Include="Material.Icons.WPF" Version="3.0.2" />
     <PackageReference Include="TqkLibrary.Wpf.Interop.DirectX" Version="1.1.24-arm64.1" />
   </ItemGroup>
 

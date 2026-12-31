@@ -5,6 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Windows.Forms;
 using Warp9.Data;
@@ -379,6 +380,36 @@ namespace Warp9.Model
 
             progress?.FinishedTask();
             progress?.FinishedJob();
+        }
+
+        public IEnumerable<long> FindEntryDirectDependents(long entry)
+        {
+            foreach (var kvp in entries)
+            {
+                long dep = kvp.Key;
+                ProjectEntryPayload payload = kvp.Value.Payload;
+
+                if (payload.PcaExtra is not null &&
+                    payload.PcaExtra.DataKey == entry)
+                {
+                    yield return dep;
+                    continue;
+                }
+
+                if (payload.DiffMatrixExtra is not null &&
+                    payload.DiffMatrixExtra.Config.ParentEntityKey == entry)
+                {
+                    yield return dep;
+                    continue;
+                }
+
+                if (payload.MeshCorrExtra is not null &&
+                    payload.MeshCorrExtra.DcaConfig.SpecimenTableKey == entry)
+                {
+                    yield return dep;
+                    continue;
+                }
+            }
         }
 
         private void InitJsonOptions()
