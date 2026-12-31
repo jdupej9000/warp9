@@ -18,22 +18,13 @@ namespace Warp9.Navigation
 
         public void AttachViewModel(Warp9ViewModel vm)
         {
-            viewModel = vm;
-            cmbExtRefPolicy.SelectedIndex = (int)viewModel.Project.Settings.ExternalReferencePolicy;
-      
+            DataContext = vm.Project.Settings;
+            viewModel = vm;      
         }
 
         public void DetachViewModel()
         {
             viewModel = null;
-        }
-
-        private void ComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (viewModel is not null)
-            {
-                viewModel.Project.Settings.ExternalReferencePolicy = (ProjectExternalReferencePolicy)cmbExtRefPolicy.SelectedIndex;
-            }
         }
     }
 }

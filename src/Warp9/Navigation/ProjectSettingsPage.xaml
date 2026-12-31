@@ -15,18 +15,32 @@
                 <mi:MaterialIcon Kind="Cog" />
                 <TextBlock Text="Project settings" Margin="8,0,0,0" VerticalAlignment="Center" Style="{DynamicResource GroupBoxHeaderBlock}" />
             </StackPanel>
-            
-           
+                       
             <Label Height="4" />
-            <StackPanel Orientation="Horizontal">                
-                <TextBlock Width="200" VerticalAlignment="Center">External references policy</TextBlock>
-                <ComboBox x:Name="cmbExtRefPolicy" Width="200" Text="Use relative paths" SelectionChanged="ComboBox_SelectionChanged">
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="28"/>
+                    <RowDefinition Height="28"/>                  
+
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200" />
+                    <ColumnDefinition Width="250" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">External references policy</TextBlock>
+                <ComboBox  Grid.Row="0" Grid.Column="1" x:Name="cmbExtRefPolicy" Width="200" SelectedIndex="{Binding Path=ExternalReferencePolicyIndex, Mode=TwoWay}" HorizontalAlignment="Left">
                     <ComboBoxItem>Use absolute paths</ComboBoxItem>
                     <ComboBoxItem>Use relative paths</ComboBoxItem>
                     <ComboBoxItem>Convert to internal</ComboBoxItem>
-                </ComboBox>                
-            </StackPanel>
-            
+                </ComboBox>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center">Trim unused references</TextBlock>
+                <CheckBox Grid.Row="1" Grid.Column="1" x:Name="chkTrimRefs" IsChecked="{Binding Path=TrimUnusedReferences, Mode=TwoWay}" HorizontalAlignment="Left" />
+            </Grid>
+
+
         </StackPanel>
     </ScrollViewer>
 </Page>

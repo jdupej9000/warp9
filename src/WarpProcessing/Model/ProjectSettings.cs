@@ -17,5 +17,14 @@ namespace Warp9.Model
         [JsonPropertyName("ext-reference-policy")]
         public ProjectExternalReferencePolicy ExternalReferencePolicy { get; set; } = ProjectExternalReferencePolicy.KeepExternalRelativePaths;
 
+        [JsonPropertyName("trim-references")]
+        public bool TrimUnusedReferences { get; set; } = true;
+
+        [JsonIgnore]
+        public int ExternalReferencePolicyIndex
+        {
+            get { return (int)ExternalReferencePolicy; }
+            set { ExternalReferencePolicy = (ProjectExternalReferencePolicy)value; }
+        }
     }
 }

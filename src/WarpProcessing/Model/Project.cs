@@ -315,11 +315,19 @@ namespace Warp9.Model
             Dictionary<long, ProjectReferenceInfo> savedRefs = new Dictionary<long, ProjectReferenceInfo>();
             string workingDir = destArchive.WorkingDirectory;
 
+            HashSet<long> usedRefs = new HashSet<long>();
+            if (settings.TrimUnusedReferences)
+                usedRefs = ProjectReferenceUtils.FindConnectedReferences(this);
+
             int refIdx = 0;
             foreach(var kvp in references)
             {
                 long refKey = kvp.Key;
-                ProjectReference pr = kvp.Value;                
+                ProjectReference pr = kvp.Value;
+
+                // Trim unused references if so configured.
+                if (settings.TrimUnusedReferences && !usedRefs.Contains(refKey))
+                    continue;
 
                 if (pr.Info.IsInternal && !pr.HasNativeObject)
                 {
