@@ -29,7 +29,8 @@ namespace Warp9.Native
         CPU_NAME = 3,
         BUILD_DATE = 4,
         GIT_HASH = 5,
-        OPENMP_THREADS = 6,       
+        OPENMP_THREADS = 6,      
+        PLATFORM = 7,
         EIGEN_VERSION = 1100,
         SPECTRA_VERSION = 1200,
         CUDA_DEVICE = 2000,
@@ -509,6 +510,18 @@ namespace Warp9.Native
             Span<byte> sb = stackalloc byte[MaxDataLen];
             int len = wcore_get_info((int)wcii, sb, MaxDataLen);
             return Encoding.UTF8.GetString(sb.Slice(0, len));
+        }
+
+        public static string GetRichVersionString()
+        {
+            try
+            {
+                return $"{GetInfoString(WarpCoreInfoIndex.VERSION)}-{GetInfoString(WarpCoreInfoIndex.PLATFORM)}-{GetInfoString(WarpCoreInfoIndex.GIT_HASH)}";
+            }
+            catch
+            {
+                return string.Empty;
+            }
         }
 
         public static WarpCoreOptimizationPath LimitOptimizationPath(WarpCoreOptimizationPath op = WarpCoreOptimizationPath.Maximum)

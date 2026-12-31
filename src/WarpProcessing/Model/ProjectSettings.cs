@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System;
+using System.Text.Json.Serialization;
 
 namespace Warp9.Model
 {
@@ -13,6 +14,11 @@ namespace Warp9.Model
     {
         [JsonPropertyName("comment"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? Comment { get; set; } = "Write comment here.";
+
+        [JsonPropertyName("w9-version"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? W9Version { get; set; }
+        [JsonPropertyName("changed-date")]
+        public DateTime ChangedDate { get; set; } = DateTime.MinValue;
 
         [JsonPropertyName("ext-reference-policy")]
         public ProjectExternalReferencePolicy ExternalReferencePolicy { get; set; } = ProjectExternalReferencePolicy.KeepExternalRelativePaths;

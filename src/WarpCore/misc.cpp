@@ -71,6 +71,18 @@ extern "C" int wcore_get_info(int index, char* buffer, int bufferSize)
 #endif
         break;
 
+    case WCINFO_PLATFORM:
+#if defined(WCORE_AVX2)
+        ss << "x64.avx2";
+#elif defined(WCORE_AVX512)
+        ss << "x64.avx512";
+#elif defined(WCORE_ARM64)
+        ss << "arm64";
+#else
+        ss << "unknown";
+#endif
+        break;
+
     case WCINFO_OPENMP_THREADS:
         ss << omp_get_max_threads();
         break;

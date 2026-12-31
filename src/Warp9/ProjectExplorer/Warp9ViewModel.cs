@@ -11,6 +11,7 @@ using Warp9.JobItems;
 using Warp9.Jobs;
 using Warp9.JsonConverters;
 using Warp9.Model;
+using Warp9.Native;
 using Warp9.Processing;
 using Warp9.Scene;
 using Warp9.Utils;
@@ -82,18 +83,12 @@ namespace Warp9.ProjectExplorer
                     destPath = dlg.FileName;
             }
 
+            Project.Settings.W9Version = WarpCore.GetRichVersionString();
+            Project.Settings.ChangedDate = DateTime.Now;
+
             if (destPath != null)
             {
                 Model.StartJob(SaveJob.Create(Project, destPath, Model), "Save to file");
-
-                /*try
-                {
-                    Model.Save(destPath);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Failed to save the project: " + ex.Message, "Warp9 - Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }*/
             }
         }
 

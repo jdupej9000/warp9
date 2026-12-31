@@ -49,6 +49,9 @@ namespace Warp9.Model
         public IReadOnlyDictionary<long, ProjectEntry> Entries => entries;
         public IReadOnlyDictionary<long, SnapshotInfo> Snapshots => snapshots;
         public int ProjectVersion { get; private set; } = ProjectManifest.CurrentVersion;
+
+        public int NumRefs => references.Count;
+        public int NumInternalRefs => references.Count((t) => t.Value.Info.IsInternal);
    
         public bool TryGetReference<T>(long index, [MaybeNullWhen(false)] out T value)
         {
@@ -175,6 +178,7 @@ namespace Warp9.Model
             ParseRawManifest(manifestStream);
         }
 
+        [RequiresDynamicCode("Calls System.Text.Json.JsonSerializer.Deserialize<TValue>(Stream, JsonSerializerOptions)")]
         private void ParseRawManifest(Stream s)
         {
             ProjectManifest? manifest = JsonSerializer.Deserialize<ProjectManifest>(s, opts);

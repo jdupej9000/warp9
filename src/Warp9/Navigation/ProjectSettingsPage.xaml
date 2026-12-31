@@ -7,6 +7,7 @@
       xmlns:mi="clr-namespace:Material.Icons.WPF;assembly=Material.Icons.WPF"
       mc:Ignorable="d" 
       d:DesignHeight="450" d:DesignWidth="600"
+      Loaded="Page_Loaded"
       Title="ProjectSettingsPage">
 
     <ScrollViewer HorizontalScrollBarVisibility="Auto" BorderThickness="0" Background="{DynamicResource Brush.Background}" Padding="8">
@@ -16,7 +17,7 @@
                 <TextBlock Text="Project settings" Margin="8,0,0,0" VerticalAlignment="Center" Style="{DynamicResource GroupBoxHeaderBlock}" />
             </StackPanel>
                        
-            <Label Height="4" />
+            <Label Height="8" />
 
             <Grid>
                 <Grid.RowDefinitions>
@@ -24,7 +25,7 @@
                     <RowDefinition Height="28"/>                  
 
                 </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions>              
                     <ColumnDefinition Width="200" />
                     <ColumnDefinition Width="250" />
                 </Grid.ColumnDefinitions>
@@ -39,8 +40,41 @@
                 <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center">Trim unused references</TextBlock>
                 <CheckBox Grid.Row="1" Grid.Column="1" x:Name="chkTrimRefs" IsChecked="{Binding Path=TrimUnusedReferences, Mode=TwoWay}" HorizontalAlignment="Left" />
             </Grid>
+            <Label Height="4" />
+            <TextBlock Style="{DynamicResource TextBlockDimmed}">These settings will take effect when the project is saved.</TextBlock>
 
+            <Label Height="32" />
+            <TextBlock Style="{DynamicResource GroupBoxHeaderBlock}" Margin="2">Project Information</TextBlock>
+            <Label Height="4" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="22"/>
+                    <RowDefinition Height="22"/>
+                    <RowDefinition Height="22"/>
+                    <RowDefinition Height="22"/>
+                    <RowDefinition Height="22"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="192" />
+                    <ColumnDefinition Width="650" />
+                </Grid.ColumnDefinitions>
 
+                <TextBlock Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">File name</TextBlock>
+                <TextBlock Grid.Row="0" Grid.Column="2" x:Name="lblFileName" VerticalAlignment="Center" HorizontalAlignment="Left" Style="{DynamicResource TextBlockDimmed}"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">Last modification date</TextBlock>
+                <TextBlock Grid.Row="1" Grid.Column="2" x:Name="lblLastSaved" Width="200" VerticalAlignment="Center" HorizontalAlignment="Left" Style="{DynamicResource TextBlockDimmed}"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">Project version</TextBlock>
+                <TextBlock Grid.Row="2" Grid.Column="2" x:Name="lblProjectVersion" VerticalAlignment="Center" HorizontalAlignment="Left" Style="{DynamicResource TextBlockDimmed}"/>
+                
+                <TextBlock Grid.Row="3" Grid.Column="1" VerticalAlignment="Center">Reference count</TextBlock>
+                <TextBlock Grid.Row="3" Grid.Column="2" x:Name="lblRefCount" VerticalAlignment="Center" HorizontalAlignment="Left" Style="{DynamicResource TextBlockDimmed}"/>
+
+                <TextBlock Grid.Row="4" Grid.Column="1" VerticalAlignment="Center">Warp9 version</TextBlock>
+                <TextBlock Grid.Row="4" Grid.Column="2" x:Name="lblW9Version" VerticalAlignment="Center" HorizontalAlignment="Left" Style="{DynamicResource TextBlockDimmed}"/>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Page>
