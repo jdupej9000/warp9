@@ -130,20 +130,7 @@ namespace Warp9.Navigation
 
         public bool ReplaceActiveMesh(string referencePath)
         {
-            if (MeshColumn is null)
-                return false;
-
-            ProjectReferenceFormat fmt = ProjectReference.ExtensionToFormat(Path.GetExtension(referencePath));
-            if (fmt == ProjectReferenceFormat.Invalid)
-                return false;
-
-            long referenceKey = Project.AddReferenceExternal(referencePath, fmt);
-            Table[SelectedSpecimenIndex][MeshColumn] = referenceKey;
-
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Table)));
-            SelectedItemUpdated();
-
-            return true;
+            return ReplaceReferencedItem(referencePath, MeshColumn);
         }
 
         public void RemoveActiveMesh()
@@ -155,6 +142,29 @@ namespace Warp9.Navigation
 
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Table)));
             SelectedItemUpdated();
+        }
+
+        public bool ReplaceActiveLandmarks(string referencePath)
+        {
+            return ReplaceReferencedItem(referencePath, LandmarkColumn);
+        }
+
+        private bool ReplaceReferencedItem(string referencePath, string? column)
+        {
+            if (column is null)
+                return false;
+
+            ProjectReferenceFormat fmt = ProjectReference.ExtensionToFormat(Path.GetExtension(referencePath));
+            if (fmt == ProjectReferenceFormat.Invalid)
+                return false;
+
+            long referenceKey = Project.AddReferenceExternal(referencePath, fmt);
+            Table[SelectedSpecimenIndex][column] = referenceKey;
+
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Table)));
+            SelectedItemUpdated();
+
+            return true;
         }
 
         private void RenderParamsUpdated()

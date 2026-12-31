@@ -628,12 +628,24 @@ namespace Warp9.Navigation
 
         private void btnLoadLandmarks_Click(object sender, RoutedEventArgs e)
         {
+            if (content is null)
+                return;
 
+            OpenFileDialog dlg = new OpenFileDialog
+            {
+                Filter = "Landmarks files (*.txt;*.w9pcl)|*.txt;*.w9pcl|All files|*.*"
+            };
+
+            if (dlg.ShowDialog() != true)
+                return;
+
+            if (!content.ReplaceActiveLandmarks(dlg.FileName))
+                MessageBox.Show($"Cannot replace active landmarks with '{dlg.FileName}'.", "Warp9", MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
         private void btnLoadAttr_Click(object sender, RoutedEventArgs e)
         {
-
+            MessageBox.Show("Not supported yet.", "Warp9", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }
